@@ -96,14 +96,13 @@ async function crawlPlace(apiKey, { pages = MAX_PAGES, hl = "vi", sort = "newest
 
 export default {
   // ==========================================
-  // 1. TỰ ĐỘNG CHẠY NGẦM (CRON JOB) MỖI 6 TIẾNG
+  // 1. TỰ ĐỘNG CHẠY NGẦM (CRON JOB)
   // ==========================================
   async scheduled(event, env, ctx) {
     try {
       const apiKey = env.SERPAPI_KEY || API_KEY_DEFAULT;
       const result = await crawlPlace(apiKey);
       
-      // Lưu thẳng vào bảng data (id = 1) để Frontend đọc
       await env.DB.prepare("INSERT INTO data (id, content) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET content = excluded.content")
         .bind(JSON.stringify(result)).run();
         
@@ -127,9 +126,16 @@ export default {
     };
 
     const isLoggedIn = getCookie("admin_token") === "logged_in";
+    
+    // Danh sách tài khoản
     const ACCOUNTS = {
-      "dark": "clone123", "huynhhien": "hien123", "xuannhi": "nhi123", "kimty": "ty123",
-      "phuongvy": "vy123", "mitchi": "chi123", "useradmin274": "user274",
+      "dark": "clone123",
+      "huynhhien": "hien123",
+      "xuannhi": "nhi123",
+      "kimty": "ty123",
+      "phuongvy": "vy123",
+      "mitchi": "chi123",
+      "useradmin274": "user274",
     };
 
     // --- ĐĂNG NHẬP ---
@@ -137,10 +143,18 @@ export default {
       try {
         const body = await request.json();
         const username = body.username ? String(body.username).toLowerCase().trim() : "";
+        
         if (ACCOUNTS[username] && ACCOUNTS[username] === body.password) {
-          return new Response(JSON.stringify({ success: true }), {
-            headers: { "Content-Type": "application/json", "Set-Cookie": "admin_token=logged_in; Path=/; HttpOnly; SameSite=Strict" },
-          });
+          const headers = new Headers();
+          headers.set("Content-Type", "application/json");
+          
+          // Lưu cookie admin_token (HttpOnly để bảo mật)
+          headers.append("Set-Cookie", "admin_token=logged_in; Path=/; HttpOnly; SameSite=Strict");
+          
+          // Lưu cookie username (Không HttpOnly để JS trang Admin đọc được)
+          headers.append("Set-Cookie", `username=${encodeURIComponent(username)}; Path=/; SameSite=Strict`);
+
+          return new Response(JSON.stringify({ success: true }), { headers });
         }
         return new Response(JSON.stringify({ error: "Sai tài khoản!" }), { status: 401 });
       } catch (e) {
@@ -148,7 +162,7 @@ export default {
       }
     }
 
-    // --- API LẤY DỮ LIỆU TỪ D1 (Siêu tốc 0.1s) ---
+    // --- LẤY DỮ LIỆU TỪ D1 ---
     if (url.pathname === "/api/data" && request.method === "GET") {
       if (!isLoggedIn) return new Response("Chưa đăng nhập", { status: 403 });
       try {
@@ -162,13 +176,12 @@ export default {
       }
     }
 
-    // --- API CÀO THỦ CÔNG (Dự phòng) ---
+    // --- CÀO THỦ CÔNG (Dự phòng) ---
     if (url.pathname === "/api/google-maps-data" && request.method === "GET") {
       if (!isLoggedIn) return new Response("Chưa đăng nhập", { status: 403 });
       const apiKey = env.SERPAPI_KEY || API_KEY_DEFAULT;
       try {
         const result = await crawlPlace(apiKey);
-        // Lưu luôn vào D1
         ctx.waitUntil(env.DB.prepare("INSERT INTO data (id, content) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET content = excluded.content").bind(JSON.stringify(result)).run());
         return new Response(JSON.stringify(result), { headers: { "Content-Type": "application/json" } });
       } catch (error) {
@@ -176,7 +189,7 @@ export default {
       }
     }
 
-    // --- API LƯU DATA D1 (Tuỳ chọn) ---
+    // --- LƯU DATA (Tuỳ chọn) ---
     if (url.pathname === "/api/save" && request.method === "POST") {
       if (!isLoggedIn) return new Response("Chưa đăng nhập", { status: 403 });
       try {
@@ -189,7 +202,9 @@ export default {
     }
 
     // --- ĐIỀU HƯỚNG ---
-    if (url.pathname === "/admin.html" || url.pathname === "/login.html") return new Response("404", { status: 404 });
+    if (url.pathname === "/admin.html" || url.pathname === "/login.html") {
+      return new Response("404", { status: 404 });
+    }
     
     if (url.pathname === "/admin" || url.pathname === "/admin/") {
       if (!isLoggedIn) return env.ASSETS.fetch(new Request(new URL("/login.html", request.url), request));
