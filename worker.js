@@ -83,6 +83,17 @@ export default {
     const isLoggedIn = getCookie("admin_token") === "logged_in";
     const ACCOUNTS = { "dark": "clone123", "huynhhien": "hien123", "xuannhi": "nhi123", "kimty": "ty123", "phuongvy": "vy123", "mitchi": "chi123", "useradmin274": "user274" };
 
+    // Cấu hình CORS cho phép web khách gửi dữ liệu
+    const corsHeaders = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET,HEAD,POST,OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+    };
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { headers: corsHeaders });
+    }
+
     // 1. ĐĂNG NHẬP
     if (url.pathname === "/api/login" && request.method === "POST") {
       try {
@@ -144,7 +155,45 @@ export default {
       } catch (error) { return new Response(JSON.stringify({ error: error.message }), { status: 500 }); }
     }
 
-    // 6. ĐIỀU HƯỚNG
+    // ==========================================================
+    // 6. API LƯU ĐƠN HÀNG TỪ WEB KHÁCH (MỚI THÊM)
+    // ==========================================================
+    if (url.pathname === "/api/save" && request.method === "POST") {
+      try {
+        const body = await request.json();
+        const { orderCode, nameOrPhone, prize, imageUrl, timestamp } = body;
+        
+        await env.DB.prepare(
+          "INSERT INTO orders (order_code, name_or_phone, prize, image_url, created_at) VALUES (?, ?, ?, ?, ?)"
+        ).bind(orderCode, nameOrPhone, prize, imageUrl, timestamp).run();
+
+        return new Response(JSON.stringify({ success: true }), { 
+          headers: { ...corsHeaders, "Content-Type": "application/json" } 
+        });
+      } catch (e) {
+        return new Response(JSON.stringify({ error: e.message }), { 
+          status: 500, headers: corsHeaders 
+        });
+      }
+    }
+
+    // ==========================================================
+    // 7. API LẤY DANH SÁCH ĐƠN HÀNG CHO TRANG ADMIN (MỚI THÊM)
+    // ==========================================================
+    if (url.pathname === "/api/orders" && request.method === "GET") {
+      if (!isLoggedIn) return new Response("Chưa đăng nhập", { status: 403 });
+      try {
+        // Lấy 100 đơn hàng mới nhất
+        const { results } = await env.DB.prepare(
+          "SELECT * FROM orders ORDER BY id DESC LIMIT 100"
+        ).all();
+        return new Response(JSON.stringify(results), { headers: { "Content-Type": "application/json" } });
+      } catch (e) { 
+        return new Response(JSON.stringify({ error: e.message }), { status: 500 }); 
+      }
+    }
+
+    // 8. ĐIỀU HƯỚNG (Giữ nguyên)
     if (url.pathname === "/admin.html" || url.pathname === "/login.html") return new Response("404", { status: 404 });
     if (url.pathname === "/admin" || url.pathname === "/admin/") {
       if (!isLoggedIn) return env.ASSETS.fetch(new Request(new URL("/login.html", request.url), request));
