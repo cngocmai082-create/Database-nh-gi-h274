@@ -13,12 +13,17 @@ export default {
     const isLoggedIn = getCookie('admin_token') === 'logged_in';
 
     // ==========================================
-    // 1. XỬ LÝ ĐĂNG NHẬP
+    // 1. XỬ LÝ ĐĂNG NHẬP (Đã sửa theo biến admin274)
     // ==========================================
     if (url.pathname === '/api/login' && request.method === 'POST') {
       try {
         const body = await request.json();
-        if (body.username === env.ADMIN_USER && body.password === env.ADMIN_PASSWORD) {
+        
+        // Tài khoản cố định là admin274, mật khẩu lấy từ biến môi trường admin274
+        const expectedUser = "admin274";
+        const expectedPass = env.admin274; 
+
+        if (body.username === expectedUser && body.password === expectedPass) {
           return new Response(JSON.stringify({ success: true }), {
             headers: { 
               'Content-Type': 'application/json',
@@ -56,26 +61,24 @@ export default {
     }
 
     // ==========================================
-    // 3. CHẶN TRUY CẬP TRỰC TIẾP VÀO FILE HTML (BẢO MẬT)
+    // 3. CHẶN TRUY CẬP FILE HTML TRỰC TIẾP
     // ==========================================
     if (url.pathname === '/admin.html' || url.pathname === '/login.html') {
         return new Response("Không tìm thấy trang (404)", { status: 404 });
     }
 
     // ==========================================
-    // 4. ĐIỀU HƯỚNG TRANG /admin (BẮT BUỘC LOGIN)
+    // 4. ĐIỀU HƯỚNG TRANG /admin
     // ==========================================
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
-      // Nếu chưa đăng nhập -> Trả về login.html
       if (!isLoggedIn) {
         return env.ASSETS.fetch(new Request(new URL('/login.html', request.url), request));
       }
-      // Nếu đã đăng nhập -> Trả về admin.html
       return env.ASSETS.fetch(new Request(new URL('/admin.html', request.url), request));
     }
 
     // ==========================================
-    // 5. TRANG CHỦ (INDEX.HTML)
+    // 5. TRANG CHỦ
     // ==========================================
     return env.ASSETS.fetch(request);
   },
