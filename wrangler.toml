@@ -5,9 +5,9 @@ compatibility_date = "2026-12-08"
 [assets]
 directory = "."
 binding = "ASSETS"
-# Ép Worker chạy trước ở các đường dẫn này để kiểm tra quyền
+# Cho phép Worker chạy các API và trang
 run_worker_first = ["/api/*", "/admin", "/admin/*", "/dashboard"] 
-# Dòng cực kỳ quan trọng: Tắt tự động chuyển hướng .html để không bị lỗi vòng lặp
+# Tắt tự động chuyển hướng để không bị lỗi vòng lặp
 html_handling = "none" 
 
 [[d1_databases]]
