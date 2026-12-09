@@ -13,7 +13,7 @@ export default {
     const isLoggedIn = getCookie('admin_token') === 'logged_in';
 
     // ==========================================
-    // 1. XỬ LÝ ĐĂNG NHẬP
+    // 1. API ĐĂNG NHẬP
     // ==========================================
     if (url.pathname === '/api/login' && request.method === 'POST') {
       try {
@@ -35,7 +35,7 @@ export default {
           return new Response(JSON.stringify({ success: true }), {
             headers: { 
               'Content-Type': 'application/json',
-              // Tạo Session Cookie (sẽ mất khi đóng trình duyệt)
+              // Tạo Cookie không có thời hạn (tắt trình duyệt là mất)
               'Set-Cookie': 'admin_token=logged_in; Path=/; HttpOnly; SameSite=Strict' 
             }
           });
@@ -47,39 +47,49 @@ export default {
     }
 
     // ==========================================
-    // 2. ĐIỀU HƯỚNG TRANG /admin (BẢO VỆ NGHIÊM NGẶT)
+    // 2. XỬ LÝ ĐƯỜNG DẪN /admin (LUÔN HIỆN LOGIN)
     // ==========================================
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
+      // Luôn trả về file login.html, xóa mọi cookie cũ (nếu có) để ép đăng nhập lại
+      const loginUrl = new URL('/login.html', request.url);
+      const response = await env.ASSETS.fetch(new Request(loginUrl.toString(), request));
       
-      let targetFile = '/login.html';
-      if (isLoggedIn) {
-          targetFile = '/admin.html';
-      }
-      
-      const assetUrl = new URL(targetFile, request.url);
-      
-      // Lấy nội dung file từ ASSETS
-      const response = await env.ASSETS.fetch(new Request(assetUrl.toString(), request));
-      
-      // Tạo một Response mới và ÉP TRÌNH DUYỆT KHÔNG ĐƯỢC LƯU CACHE
       const newResponse = new Response(response.body, response);
-      newResponse.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-      newResponse.headers.set('Pragma', 'no-cache');
-      newResponse.headers.set('Expires', '0');
+      newResponse.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+      // Xóa cookie cũ để đảm bảo không bị auto-login
+      newResponse.headers.append('Set-Cookie', 'admin_token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;'); 
       
       return newResponse;
     }
 
     // ==========================================
-    // 3. CHẶN TRUY CẬP FILE HTML TRỰC TIẾP
+    // 3. XỬ LÝ ĐƯỜNG DẪN /dashboard (TRANG QUẢN TRỊ THẬT)
     // ==========================================
-    // Nếu ai đó cố tình gõ .../admin.html, hệ thống sẽ báo lỗi 404
+    if (url.pathname === '/dashboard') {
+      // Nếu chưa đăng nhập -> Đá về trang login
+      if (!isLoggedIn) {
+        return Response.redirect(new URL('/admin', request.url).toString(), 302);
+      }
+      
+      // Nếu đã đăng nhập -> Hiển thị trang admin.html
+      const adminUrl = new URL('/admin.html', request.url);
+      const response = await env.ASSETS.fetch(new Request(adminUrl.toString(), request));
+      
+      const newResponse = new Response(response.body, response);
+      newResponse.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+      
+      return newResponse;
+    }
+
+    // ==========================================
+    // 4. CHẶN FILE HTML TRỰC TIẾP
+    // ==========================================
     if (url.pathname === '/admin.html' || url.pathname === '/login.html') {
         return new Response("Không tìm thấy trang (404)", { status: 404 });
     }
 
     // ==========================================
-    // 4. API LẤY & LƯU DATA
+    // 5. API LẤY & LƯU DATA
     // ==========================================
     if (url.pathname.startsWith('/api/') && url.pathname !== '/api/login') {
       if (!isLoggedIn) return new Response(JSON.stringify({ error: "Chưa đăng nhập" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
@@ -102,7 +112,7 @@ export default {
     }
 
     // ==========================================
-    // 5. TRANG CHỦ
+    // 6. TRANG CHỦ
     // ==========================================
     if (url.pathname === '/' || url.pathname === '') {
         return env.ASSETS.fetch(new Request(new URL('/index.html', request.url), request));
