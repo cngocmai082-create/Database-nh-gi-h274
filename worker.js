@@ -14,7 +14,6 @@ export default {
 
     // ==========================================
     // DANH SÁCH TÀI KHOẢN (Lưu thẳng trên Github)
-    // Anh muốn thêm tài khoản mới thì thêm vào đây
     // ==========================================
     const ACCOUNTS = {
       "dark": "clone123",
@@ -35,7 +34,6 @@ export default {
         const username = body.username ? body.username.toLowerCase() : "";
         const password = body.password;
 
-        // Kiểm tra tài khoản trong danh sách ACCOUNTS
         if (ACCOUNTS[username] && ACCOUNTS[username] === password) {
           return new Response(JSON.stringify({ success: true }), {
             headers: { 
@@ -82,18 +80,34 @@ export default {
     }
 
     // ==========================================
-    // 4. ĐIỀU HƯỚNG TRANG /admin
+    // 4. ĐIỀU HƯỚNG TRANG /admin (Đã sửa lỗi vòng lặp)
     // ==========================================
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
-      if (!isLoggedIn) {
-        return env.ASSETS.fetch(new Request(new URL('/login.html', request.url), request));
+      let targetFile = '/login.html';
+      if (isLoggedIn) {
+          targetFile = '/admin.html';
       }
-      return env.ASSETS.fetch(new Request(new URL('/admin.html', request.url), request));
+      
+      // Tạo URL tuyệt đối để fetch file, tránh bị redirect
+      const assetUrl = new URL(targetFile, request.url);
+      const assetRequest = new Request(assetUrl.toString(), {
+          method: 'GET',
+          headers: request.headers
+      });
+
+      return env.ASSETS.fetch(assetRequest);
     }
 
     // ==========================================
-    // 5. TRANG CHỦ
+    // 5. TRANG CHỦ VÀ CÁC FILE TĨNH KHÁC (CSS, JS, ẢNH)
     // ==========================================
+    // Nếu truy cập trang chủ, đảm bảo trả về index.html
+    if (url.pathname === '/' || url.pathname === '') {
+        const indexUrl = new URL('/index.html', request.url);
+        return env.ASSETS.fetch(new Request(indexUrl.toString(), request));
+    }
+
+    // Các file tĩnh khác (ảnh, css...) trả về bình thường
     return env.ASSETS.fetch(request);
   },
 };
