@@ -5,402 +5,196 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bảng Điều Khiển | Web Admin Đánh Giá H274</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- Thư viện vẽ biểu đồ -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
     <style>
-        :root {
-            --bg-color: #f4f7f6; --sidebar-bg: #ffffff; --primary: #6366f1; --primary-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-            --success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%); --text-dark: #1e293b; --text-muted: #64748b;
-            --glass-border: rgba(255, 255, 255, 0.5); --card-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.08);
-            --warning: #f59e0b;
-        }
+        :root { --bg-color: #f4f7f6; --sidebar-bg: #ffffff; --primary: #059669; --primary-gradient: linear-gradient(135deg, #059669 0%, #047857 100%); --text-dark: #1e293b; --text-muted: #64748b; --card-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.08); --warning: #f59e0b; }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
         body { background-color: var(--bg-color); color: var(--text-dark); display: flex; height: 100vh; overflow: hidden; }
         
-        /* --- SIDEBAR --- */
-        .sidebar { width: 260px; background: var(--sidebar-bg); border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; box-shadow: 4px 0 24px rgba(0,0,0,0.02); z-index: 10; }
-        .logo-area { padding: 25px 20px; display: flex; align-items: center; gap: 12px; font-size: 1.1rem; font-weight: 700; color: var(--text-dark); border-bottom: 1px solid #f1f5f9; }
-        .logo-icon { width: 35px; height: 35px; background: var(--primary-gradient); border-radius: 10px; display: flex; justify-content: center; align-items: center; color: white; font-size: 18px; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3); }
+        .sidebar { width: 260px; background: var(--sidebar-bg); border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; z-index: 10; }
+        .logo-area { padding: 25px 20px; display: flex; align-items: center; gap: 12px; font-size: 1.1rem; font-weight: 700; border-bottom: 1px solid #f1f5f9; }
+        .logo-icon { width: 35px; height: 35px; background: var(--primary-gradient); border-radius: 10px; display: flex; justify-content: center; align-items: center; color: white; font-size: 18px; }
         .menu { flex: 1; padding: 20px 15px; list-style: none; }
-        .menu-item { padding: 14px 18px; margin-bottom: 8px; border-radius: 12px; cursor: pointer; font-weight: 600; color: var(--text-muted); transition: all 0.3s ease; display: flex; align-items: center; gap: 12px; }
-        .menu-item:hover, .menu-item.active { background: #f8fafc; color: var(--primary); }
-        .menu-item.active { background: #eef2ff; color: #4f46e5; }
+        .menu-item { padding: 14px 18px; margin-bottom: 8px; border-radius: 12px; cursor: pointer; font-weight: 600; color: var(--text-muted); transition: 0.3s; display: flex; align-items: center; gap: 12px; }
+        .menu-item.active { background: #ecfdf5; color: var(--primary); }
         .sidebar-bottom { padding: 20px; border-top: 1px solid #f1f5f9; }
-        .btn-logout { width: 100%; padding: 12px; background: #fff1f2; color: #e11d48; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; transition: all 0.3s ease; display: flex; justify-content: center; gap: 8px; }
-        .btn-logout:hover { background: #ffe4e6; transform: translateY(-2px); }
-
-        /* --- MAIN CONTENT --- */
+        .btn-logout { width: 100%; padding: 12px; background: #fff1f2; color: #e11d48; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; transition: 0.3s; }
+        .btn-logout:hover { background: #ffe4e6; }
+        
         .main { flex: 1; display: flex; flex-direction: column; overflow-y: auto; background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%); }
-        .topbar { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 20px 40px; border-bottom: 1px solid var(--glass-border); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 5; }
-        .topbar h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.5px;}
-        .user-info { display: flex; align-items: center; gap: 15px; font-weight: 600; }
-        .avatar { width: 42px; height: 42px; background: var(--primary-gradient); color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.2rem; box-shadow: 0 4px 10px rgba(99,102,241,0.3); }
+        .topbar { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(12px); padding: 20px 40px; border-bottom: 1px solid rgba(255, 255, 255, 0.5); display: flex; justify-content: space-between; align-items: center; }
+        .topbar h1 { font-size: 1.3rem; font-weight: 700; }
+        .avatar { width: 42px; height: 42px; background: var(--primary-gradient); color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.2rem; }
         
         .content { padding: 30px 40px; max-width: 1200px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 25px;}
-        
-        /* --- CARDS --- */
         .card { background: white; border-radius: 24px; padding: 25px; box-shadow: var(--card-shadow); border: 1px solid white; animation: slideUp 0.5s ease-out; }
         @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
         .card-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; }
         .card-header h2 { font-size: 1.2rem; font-weight: 700; color: var(--text-dark); }
         
-        /* --- CHART AREA --- */
-        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
-        .price-display { font-size: 2rem; font-weight: 700; color: #10b981; display: flex; align-items: center; gap: 10px; }
-        .price-badge { font-size: 0.9rem; background: #d1fae5; color: #065f46; padding: 5px 10px; border-radius: 8px; font-weight: 600; }
-        .chart-container { position: relative; height: 320px; width: 100%; }
-
-        /* --- GOOGLE MAPS TRACKING AREA --- */
         .gmap-dashboard { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
         .stat-box { background: #f8fafc; padding: 20px; border-radius: 16px; border: 1px solid #e2e8f0; text-align: center; }
         .stat-box span { display: block; font-size: 0.9rem; color: var(--text-muted); font-weight: 600; margin-bottom: 8px; }
         .stat-box strong { font-size: 2rem; color: var(--primary); }
         .stat-box strong.warning { color: var(--warning); }
         
-        .progress-container { background: #f8fafc; padding: 20px; border-radius: 16px; border: 1px solid #e2e8f0; margin-bottom: 25px; }
-        .progress-text { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: 600; font-size: 0.95rem; }
-        .progress-bar-bg { width: 100%; height: 16px; background: #e2e8f0; border-radius: 10px; overflow: hidden; }
-        .progress-bar-fill { height: 100%; background: var(--primary-gradient); width: 0%; border-radius: 10px; transition: width 1s ease-in-out; }
-
-        /* --- AUTO REVIEW LIST --- */
-        .section-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 15px; color: var(--text-dark); display: flex; align-items: center; gap: 8px;}
-        .review-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; max-height: 300px; overflow-y: auto; padding-right: 5px;}
-        
-        .review-list::-webkit-scrollbar { width: 6px; }
-        .review-list::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
-        .review-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
-
-        .review-item { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.02);}
-        .review-left { display: flex; align-items: center; gap: 15px; }
-        .review-avatar { width: 40px; height: 40px; background: #e0e7ff; color: #4f46e5; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: 700; font-size: 1.1rem; }
-        .review-info h4 { font-size: 1rem; color: var(--text-dark); margin-bottom: 4px; }
-        .review-stars { color: #f59e0b; font-size: 0.9rem; letter-spacing: 2px; }
-        .review-time { font-size: 0.8rem; color: var(--text-muted); background: #f1f5f9; padding: 4px 8px; border-radius: 6px; }
-
-        /* --- FORECAST ALERT BOX --- */
-        .forecast-box { background: #f8fafc; border: 1px solid #c7d2fe; padding: 20px; border-radius: 16px; display: flex; flex-direction: column; gap: 15px; }
+        .forecast-box { background: #ecfdf5; border: 1px solid #a7f3d0; padding: 20px; border-radius: 16px; display: flex; flex-direction: column; gap: 15px; }
         .forecast-row { display: flex; justify-content: space-between; align-items: center; font-size: 1rem; font-weight: 600; color: var(--text-dark); }
         .forecast-row .highlight { color: #ef4444; font-size: 1.2rem; font-weight: 800; }
         .forecast-row .target-star { color: #f59e0b; font-weight: 700; }
         
-        /* --- TOAST --- */
-        .toast-container { position: fixed; top: 25px; right: 25px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
-        .toast { background: white; color: var(--text-dark); padding: 16px 24px; border-radius: 14px; box-shadow: 0 10px 40px -10px rgba(0,0,0,0.15); font-weight: 600; font-size: 0.95rem; display: flex; align-items: center; gap: 12px; transform: translateX(120%); transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55); border-left: 5px solid transparent; }
-        .toast.show { transform: translateX(0); }
-        .toast.success { border-left-color: #10b981; }
-        .toast.error { border-left-color: #ef4444; }
+        /* Chart Area */
+        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .price-display { font-size: 2rem; font-weight: 700; color: #10b981; display: flex; align-items: center; gap: 10px; }
+        .price-badge { font-size: 0.9rem; background: #d1fae5; color: #065f46; padding: 5px 10px; border-radius: 8px; font-weight: 600; }
+        .chart-container { position: relative; height: 320px; width: 100%; }
 
-        /* --- RESPONSIVE --- */
         @media (max-width: 768px) {
             body { flex-direction: column; }
-            .sidebar { width: 100%; flex-direction: row; justify-content: space-between; padding: 10px 20px; border-right: none; border-bottom: 1px solid #e2e8f0; }
-            .logo-area { border-bottom: none; padding: 0; }
+            .sidebar { width: 100%; flex-direction: row; justify-content: space-between; padding: 10px 20px; }
             .menu, .sidebar-bottom { display: none; }
-            .topbar { padding: 15px 20px; }
-            .user-info span { display: none; }
             .content { padding: 15px; }
-            .card { padding: 20px; border-radius: 16px; }
-            .toast-container { top: 10px; right: 10px; left: 10px; }
-            .price-display { font-size: 1.5rem; }
             .gmap-dashboard { grid-template-columns: 1fr; }
-            .review-item { flex-direction: column; align-items: flex-start; gap: 10px;}
-            .review-time { align-self: flex-end; }
             .forecast-row { flex-direction: column; align-items: flex-start; gap: 5px;}
         }
     </style>
 </head>
 <body>
-
-    <!-- SIDEBAR -->
     <aside class="sidebar">
-        <div class="logo-area">
-            <div class="logo-icon">★</div>
-            <span>Web Admin H274</span>
-        </div>
-        <ul class="menu">
-            <li class="menu-item active">📊 Quản lý Dữ liệu</li>
-            <li class="menu-item">👥 Người dùng</li>
-            <li class="menu-item">⚙️ Cài đặt</li>
-        </ul>
-        <div class="sidebar-bottom">
-            <button class="btn-logout" onclick="logout()">
-                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-                Đăng xuất
-            </button>
-        </div>
+        <div class="logo-area"><div class="logo-icon">★</div><span>Web Admin H274</span></div>
+        <ul class="menu"><li class="menu-item active">📊 Quản lý Dữ liệu</li></ul>
+        <div class="sidebar-bottom"><button class="btn-logout" onclick="logout()">Đăng xuất</button></div>
     </aside>
 
-    <!-- MAIN CONTENT -->
     <main class="main">
         <header class="topbar">
             <h1>Quản Lý Đánh Giá H274</h1>
-            <div class="user-info">
-                <span>Chào, Admin!</span>
-                <div class="avatar">A</div>
-            </div>
+            <div class="avatar">A</div>
         </header>
 
         <div class="content">
-            
-            <!-- KHU VỰC 1: BIỂU ĐỒ -->
+            <!-- Biểu đồ -->
             <div class="card">
                 <div class="chart-header">
                     <div>
                         <h2>Sơ đồ biến động đánh giá</h2>
                         <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">Xanh: Tăng điểm | Đỏ: Giảm điểm</p>
                     </div>
-                    <div class="price-display" id="currentScoreDisplay">
-                        0 <span style="font-size: 1rem; color: var(--text-muted);">/10</span>
-                        <span class="price-badge" id="scoreBadge">0%</span>
-                    </div>
+                    <div class="price-display" id="currentScoreDisplay">0 <span style="font-size: 1rem; color: var(--text-muted);">/10</span></div>
                 </div>
-                <div class="chart-container">
-                    <canvas id="cryptoChart"></canvas>
-                </div>
+                <div class="chart-container"><canvas id="cryptoChart"></canvas></div>
             </div>
 
-            <!-- KHU VỰC 2: MỤC TIÊU GOOGLE MAPS & DỰ BÁO -->
+            <!-- Mục tiêu Google Maps -->
             <div class="card">
-                <div class="card-header" style="margin-bottom: 15px;">
+                <div class="card-header">
                     <div>
                         <h2>Mục Tiêu Google Maps</h2>
-                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">Theo dõi tiến độ lên 5 sao</p>
+                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">Dữ liệu tự động cào từ link quán</p>
                     </div>
                 </div>
                 
                 <div class="gmap-dashboard">
                     <div class="stat-box">
                         <span>Tổng sao trên Google Map</span>
-                        <strong id="gmStars">0.0 ★</strong>
+                        <strong id="gmStars">Đang tải...</strong>
                     </div>
                     <div class="stat-box">
                         <span>Mục tiêu</span>
-                        <strong class="warning" id="gmTargetStars">5.0 ★</strong>
+                        <strong class="warning">5.0 ★</strong>
                     </div>
                 </div>
 
-                <div class="progress-container">
-                    <div class="progress-text">
-                        <span>Tiến độ hiện tại</span>
-                        <span><strong id="gmCurrent">0</strong> / <span id="gmTotal">0</span></span>
-                    </div>
-                    <div class="progress-bar-bg">
-                        <div class="progress-bar-fill" id="gmProgressBar"></div>
-                    </div>
-                </div>
-
-                <div class="section-title">
-                    <svg width="20" height="20" fill="none" stroke="#6366f1" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                    Danh sách đánh giá auto
-                </div>
-                
-                <div class="review-list" id="reviewContainer">
-                    <!-- Render đánh giá tự động ở đây -->
-                </div>
-
-                <!-- KHU VỰC DỰ BÁO TĂNG SAO (Tính toán) -->
                 <div class="forecast-box" id="forecastBox">
-                    <!-- Render dự báo ở đây -->
+                    <p style="text-align: center; color: var(--primary);">Đang kết nối lấy dữ liệu...</p>
                 </div>
             </div>
-
         </div>
     </main>
 
-    <!-- TOAST NOTIFICATION -->
-    <div class="toast-container" id="toastBox"></div>
-
     <script>
-        // ==========================================
-        // 1. KHỞI TẠO BIỂU ĐỒ (CHART.JS)
-        // ==========================================
+        function logout() {
+            document.cookie = "admin_token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;";
+            window.location.href = '/admin';
+        }
+
+        // --- VẼ BIỂU ĐỒ TRANG TRÍ ---
         const ctx = document.getElementById('cryptoChart').getContext('2d');
         let gradientLine = ctx.createLinearGradient(0, 0, 0, 300);
-        gradientLine.addColorStop(0, 'rgba(99, 102, 241, 0.2)'); 
-        gradientLine.addColorStop(1, 'rgba(99, 102, 241, 0.0)'); 
-
+        gradientLine.addColorStop(0, 'rgba(5, 150, 105, 0.2)'); gradientLine.addColorStop(1, 'rgba(5, 150, 105, 0.0)'); 
+        
+        const dummyData = [4.1, 4.2, 4.1, 4.3, 4.2, 4.4, 4.3]; // Dữ liệu demo
         const myChart = new Chart(ctx, {
             type: 'bar',
             data: {
-                labels: [],
+                labels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
                 datasets: [
-                    { type: 'line', label: 'Xu hướng', data: [], borderColor: '#6366f1', borderWidth: 2, backgroundColor: gradientLine, fill: true, tension: 0.4, pointRadius: 0, order: 1 },
-                    { type: 'bar', label: 'Điểm', data: [], backgroundColor: [], borderRadius: 4, borderSkipped: false, barPercentage: 0.6, order: 2 }
+                    { type: 'line', data: dummyData, borderColor: '#059669', borderWidth: 3, backgroundColor: gradientLine, fill: true, tension: 0.4, pointRadius: 0, order: 1 },
+                    { type: 'bar', data: dummyData, backgroundColor: 'rgba(16, 185, 129, 0.7)', borderRadius: 4, barPercentage: 0.5, order: 2 }
                 ]
             },
-            options: {
-                responsive: true, maintainAspectRatio: false, animation: { duration: 1500, easing: 'easeOutQuart' },
-                plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(15, 23, 42, 0.9)', titleFont: { size: 13, family: 'Plus Jakarta Sans' }, bodyFont: { size: 14, weight: 'bold', family: 'Plus Jakarta Sans' }, padding: 10, displayColors: false, callbacks: { label: function(context) { if (context.dataset.type === 'line') return null; return 'Điểm: ' + context.parsed.y; } } } },
-                scales: { x: { grid: { display: false, drawBorder: false }, ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans' } } }, y: { grid: { color: '#f1f5f9', drawBorder: false, borderDash: [5, 5] }, ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans' } }, min: 0, max: 11 } },
-                interaction: { intersect: false, mode: 'index' }
-            }
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { min: 0, max: 5, display: false } } }
         });
 
-        // Cập nhật biểu đồ
-        function updateChart(ratingsArray) {
-            if (!ratingsArray || ratingsArray.length === 0) return;
-            
-            const labels = ratingsArray.map((_, index) => 'Lần ' + (index + 1));
-            const bgColors = ratingsArray.map((val, index) => {
-                if (index === 0) return 'rgba(148, 163, 184, 0.8)';
-                return val >= ratingsArray[index - 1] ? 'rgba(16, 185, 129, 0.8)' : 'rgba(239, 68, 68, 0.8)';
-            });
-
-            myChart.data.datasets[0].labels = labels;
-            myChart.data.datasets[0].data = ratingsArray;
-            myChart.data.datasets[1].labels = labels;
-            myChart.data.datasets[1].data = ratingsArray;
-            myChart.data.datasets[1].backgroundColor = bgColors;
-            myChart.update();
-
-            const latestScore = ratingsArray[ratingsArray.length - 1];
-            const prevScore = ratingsArray.length > 1 ? ratingsArray[ratingsArray.length - 2] : latestScore;
-            
-            document.getElementById('currentScoreDisplay').innerHTML = `${latestScore.toFixed(1)} <span style="font-size: 1rem; color: var(--text-muted);">/10</span>`;
-            
-            const change = ((latestScore - prevScore) / prevScore * 100).toFixed(1);
-            const badge = document.getElementById('scoreBadge');
-            if (change >= 0) {
-                badge.innerText = `▲ +${change}%`; badge.style.background = '#d1fae5'; badge.style.color = '#065f46';
-            } else {
-                badge.innerText = `▼ ${change}%`; badge.style.background = '#fee2e2'; badge.style.color = '#991b1b';
-            }
+        // --- LOGIC TÍNH TOÁN TĂNG SAO ---
+        function calcNeededReviews(currentRating, currentCount, targetRating) {
+            if (currentRating >= targetRating) return 0;
+            const needed = Math.ceil(currentCount * (targetRating - currentRating) / (5 - targetRating));
+            return needed.toLocaleString('vi-VN');
         }
 
-        // ==========================================
-        // 2. CẬP NHẬT UI GOOGLE MAPS & DỰ BÁO
-        // ==========================================
-        function updateGoogleMapUI(gmapData, reviewsList) {
-            if (!gmapData) return;
-
-            const currentStars = gmapData.current_stars;
-            const currentReviews = gmapData.current_reviews;
-            const targetStars = gmapData.target_stars;
-
-            document.getElementById('gmStars').innerText = currentStars.toFixed(1) + ' ★';
-            document.getElementById('gmTargetStars').innerText = targetStars.toFixed(1) + ' ★';
-            document.getElementById('gmCurrent').innerText = currentReviews;
-            
-            const totalTarget = currentReviews + (gmapData.needed_reviews || 500); 
-            document.getElementById('gmTotal').innerText = totalTarget;
-            const percent = Math.min((currentReviews / totalTarget) * 100, 100);
-            document.getElementById('gmProgressBar').style.width = percent + '%';
-            
-            // Render Danh sách đánh giá auto
-            const reviewContainer = document.getElementById('reviewContainer');
-            reviewContainer.innerHTML = ''; 
-            
-            if (reviewsList && Array.isArray(reviewsList) && reviewsList.length > 0) {
-                reviewsList.forEach(r => {
-                    const div = document.createElement('div');
-                    div.className = 'review-item';
-                    const starsStr = '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars);
-                    const firstLetter = r.name.charAt(0).toUpperCase();
-
-                    div.innerHTML = `
-                        <div class="review-left">
-                            <div class="review-avatar">${firstLetter}</div>
-                            <div class="review-info">
-                                <h4>${r.name}</h4>
-                                <div class="review-stars">${starsStr}</div>
-                            </div>
-                        </div>
-                        <div class="review-time">${r.time}</div>
-                    `;
-                    reviewContainer.appendChild(div);
-                });
-            } else {
-                reviewContainer.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem;">Chưa có đánh giá nào.</p>';
-            }
-
-            // LOGIC TÍNH TOÁN DỰ BÁO TĂNG SAO
-            const forecastBox = document.getElementById('forecastBox');
-            forecastBox.innerHTML = ''; 
-
-            function calcNeededReviews(target) {
-                if (target >= 5) { target = 4.99; }
-                if (currentStars >= target) return 0;
-                const needed = Math.ceil((currentReviews * (target - currentStars)) / (5 - target));
-                return needed.toLocaleString('vi-VN');
-            }
-
-            let nextStar = currentStars + 1;
-            if (nextStar > 5) nextStar = 5;
-            
-            let html = `
-                <div class="forecast-row">
-                    <span>Để tăng lên <span class="target-star">${nextStar.toFixed(1)}★</span> (tăng 1 sao):</span>
-                    <span>Cần thêm <span class="highlight">${calcNeededReviews(nextStar)}</span> đánh giá 5★</span>
-                </div>
-                <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 5px 0;">
-            `;
-
-            if (currentStars < 4.9) {
-                html += `
-                    <div class="forecast-row" style="font-size: 0.9rem; color: var(--text-muted);">
-                        <span>Để đạt mốc <strong>4.9★</strong>:</span>
-                        <span>Cần <strong>${calcNeededReviews(4.9)}</strong> đánh giá 5★</span>
-                    </div>
-                `;
-            }
-            if (currentStars < 4.99) {
-                html += `
-                    <div class="forecast-row" style="font-size: 0.9rem; color: var(--text-muted);">
-                        <span>Để đạt mốc <strong>5.0★</strong>:</span>
-                        <span>Cần <strong>${calcNeededReviews(5.0)}</strong> đánh giá 5★</span>
-                    </div>
-                `;
-            }
-
-            forecastBox.innerHTML = html;
-        }
-
-
-        // ==========================================
-        // 3. TỰ ĐỘNG TẢI DATA (LOAD DATA)
-        // ==========================================
-        function showToast(message, type = 'success') {
-            const toastBox = document.getElementById('toastBox');
-            const toast = document.createElement('div');
-            toast.className = `toast ${type}`;
-            const icon = type === 'success' ? '<svg width="20" height="20" fill="none" stroke="#10b981" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>' : '<svg width="20" height="20" fill="none" stroke="#ef4444" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
-            toast.innerHTML = `${icon} <span>${message}</span>`;
-            toastBox.appendChild(toast);
-            setTimeout(() => toast.classList.add('show'), 10);
-            setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); }, 3000);
-        }
-
-        async function loadData() {
+        async function loadGoogleMapsData() {
             try {
-                const res = await fetch('/api/data');
-                if (!res.ok) throw new Error("Không thể lấy dữ liệu từ Server");
-                const data = await res.text();
-                
-                try { 
-                    const parsed = JSON.parse(data); 
-                    if (parsed.ratings) updateChart(parsed.ratings);
-                    if (parsed.google_map) updateGoogleMapUI(parsed.google_map, parsed.reviews_list);
-                } 
-                catch(e) { 
-                    console.error("Lỗi parse JSON:", e); 
+                const res = await fetch('/api/google-maps-data');
+                if (!res.ok) throw new Error('Lỗi gọi API');
+                const data = await res.json();
+
+                // Cập nhật UI
+                document.getElementById('gmStars').innerText = data.rating.toFixed(1) + ' ★';
+                document.getElementById('currentScoreDisplay').innerHTML = `${data.rating.toFixed(1)} <span style="font-size: 1rem; color: var(--text-muted);">/5</span>`;
+
+                // Tính toán
+                const forecastBox = document.getElementById('forecastBox');
+                let html = '';
+
+                // Mốc 1: Tăng thêm 1 sao (Ví dụ 4.3 -> 5.0)
+                let nextStar = Math.min(data.rating + 1, 5.0);
+                html += `
+                    <div class="forecast-row">
+                        <span>Để tăng lên <span class="target-star">${nextStar.toFixed(1)}★</span> (tăng 1 sao):</span>
+                        <span>Cần thêm <span class="highlight">${calcNeededReviews(data.rating, data.totalReviews, nextStar)}</span> đánh giá 5★</span>
+                    </div>
+                    <hr style="border: 0; border-top: 1px dashed #a7f3d0; margin: 5px 0;">
+                `;
+
+                // Mốc 2: Đạt 4.9 sao
+                if (data.rating < 4.9) {
+                    html += `
+                        <div class="forecast-row" style="font-size: 0.9rem; color: var(--text-muted);">
+                            <span>Để đạt mốc <strong>4.9★</strong>:</span>
+                            <span>Cần <strong>${calcNeededReviews(data.rating, data.totalReviews, 4.9)}</strong> đánh giá 5★</span>
+                        </div>
+                    `;
                 }
-                // showToast('Tải dữ liệu thành công!', 'success'); // Có thể bật nếu muốn
-            } catch (error) { 
-                showToast('Lỗi tải dữ liệu: ' + error.message, 'error'); 
+
+                // Mốc 3: Đạt 5.0 sao
+                if (data.rating < 4.99) {
+                    html += `
+                        <div class="forecast-row" style="font-size: 0.9rem; color: var(--text-muted);">
+                            <span>Để đạt mốc <strong>5.0★</strong>:</span>
+                            <span>Cần <strong>${calcNeededReviews(data.rating, data.totalReviews, 5.0)}</strong> đánh giá 5★</span>
+                        </div>
+                    `;
+                }
+
+                forecastBox.innerHTML = html;
+
+            } catch (error) {
+                document.getElementById('forecastBox').innerHTML = `<p style="color: red;">Lỗi: Không thể kết nối dữ liệu Google Maps.</p>`;
             }
         }
 
-        function logout() {
-            if(confirm("Bạn có chắc chắn muốn đăng xuất khỏi trang quản trị?")) {
-                document.cookie = "admin_token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;";
-                window.location.href = '/';
-            }
-        }
-
-        // Chạy hàm loadData ngay khi mở trang
-        window.onload = loadData;
+        window.onload = loadGoogleMapsData;
     </script>
 </body>
 </html>
