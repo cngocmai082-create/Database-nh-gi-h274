@@ -2,7 +2,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     
-    // Hàm đọc Cookie để kiểm tra trạng thái đăng nhập
+    // Hàm đọc Cookie
     const getCookie = (name) => {
       const cookieString = request.headers.get('Cookie');
       if (!cookieString) return null;
@@ -12,9 +12,7 @@ export default {
 
     const isLoggedIn = getCookie('admin_token') === 'logged_in';
 
-    // ==========================================
-    // DANH SÁCH TÀI KHOẢN (Lưu cứng trên Github)
-    // ==========================================
+    // Danh sách tài khoản
     const ACCOUNTS = {
       "dark": "clone123",
       "huynhhien": "hien123",
@@ -26,7 +24,7 @@ export default {
     };
 
     // ==========================================
-    // 1. API ĐĂNG NHẬP
+    // 1. XỬ LÝ ĐĂNG NHẬP
     // ==========================================
     if (url.pathname === '/api/login' && request.method === 'POST') {
       try {
@@ -38,7 +36,8 @@ export default {
           return new Response(JSON.stringify({ success: true }), {
             headers: { 
               'Content-Type': 'application/json',
-              'Set-Cookie': 'admin_token=logged_in; Path=/; HttpOnly; Max-Age=86400' 
+              // ĐÃ XÓA Max-Age. Cookie này sẽ tự biến mất khi đóng trình duyệt
+              'Set-Cookie': 'admin_token=logged_in; Path=/; HttpOnly; SameSite=Strict' 
             }
           });
         }
@@ -72,7 +71,7 @@ export default {
     }
 
     // ==========================================
-    // 3. CHẶN TRUY CẬP FILE HTML TRỰC TIẾP (Bảo mật)
+    // 3. CHẶN TRUY CẬP FILE HTML TRỰC TIẾP
     // ==========================================
     if (url.pathname === '/admin.html' || url.pathname === '/login.html') {
         return new Response("Không tìm thấy trang (404)", { status: 404 });
@@ -81,31 +80,30 @@ export default {
     // ==========================================
     // 4. ĐIỀU HƯỚNG TRANG /admin (BẮT BUỘC LOGIN)
     // ==========================================
-    // Kiểm tra cả trường hợp có dấu / ở cuối (/admin và /admin/)
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
       
-      // Nếu CHƯA đăng nhập -> Bắt buộc trả về file login.html
+      // Nếu CHƯA đăng nhập -> Bắt buộc trả về login.html
       if (!isLoggedIn) {
-        // Tạo URL nội bộ để fetch file, tránh vòng lặp redirect
         const loginUrl = new URL('/login.html', request.url);
-        return env.ASSETS.fetch(new Request(loginUrl.toString(), request));
+        return env.ASSETS.fetch(new Request(loginUrl.toString(), request), {
+            headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } // Ép trình duyệt không lưu cache trang login
+        });
       }
       
-      // Nếu ĐÃ đăng nhập -> Trả về file admin.html
+      // Nếu ĐÃ đăng nhập -> Trả về admin.html
       const adminUrl = new URL('/admin.html', request.url);
-      return env.ASSETS.fetch(new Request(adminUrl.toString(), request));
+      return env.ASSETS.fetch(new Request(adminUrl.toString(), request), {
+          headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } // Ép trình duyệt không lưu cache trang admin
+      });
     }
 
     // ==========================================
-    // 5. TRANG CHỦ VÀ CÁC FILE TĨNH KHÁC
+    // 5. TRANG CHỦ
     // ==========================================
-    // Đảm bảo trang chủ luôn trả về index.html
     if (url.pathname === '/' || url.pathname === '') {
-        const indexUrl = new URL('/index.html', request.url);
-        return env.ASSETS.fetch(new Request(indexUrl.toString(), request));
+        return env.ASSETS.fetch(new Request(new URL('/index.html', request.url), request));
     }
 
-    // Trả về các file tĩnh khác (css, js, ảnh...)
     return env.ASSETS.fetch(request);
   },
 };
