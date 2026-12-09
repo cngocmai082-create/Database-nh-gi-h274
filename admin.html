@@ -102,7 +102,10 @@
             </div>
 
             <div class="card">
-                <div class="card-header"><h2>Mục Tiêu Tăng Sao</h2></div>
+                <div class="card-header">
+                    <h2>Mục Tiêu Tăng Sao</h2>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">Dữ liệu đồng bộ từ Database D1 (Code Auto)</p>
+                </div>
                 <div class="gmap-dashboard">
                     <div class="stat-box"><span>Số Sao Hiện Tại</span><strong id="gmStars">Đang tải...</strong></div>
                     <div class="stat-box"><span>Tổng Số Đánh Giá</span><strong class="warning" id="gmTotalReviews">Đang tải...</strong></div>
@@ -137,39 +140,34 @@
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { min: 0, max: 5, display: false } } }
         });
 
-        // --- FIX LỖI VÔ CỰC ---
+        // Công thức tính số đánh giá cần thêm (Đã sửa lỗi chia cho 0)
         function calcNeededReviews(currentRating, currentCount, targetRating) {
             const cRating = parseFloat(currentRating.toFixed(1));
             let tRating = parseFloat(targetRating.toFixed(1));
-            
-            // Nếu mục tiêu >= 5.0, dùng 4.99 để tránh lỗi chia cho 0
-            if (tRating >= 5.0) tRating = 4.99;
-            
+            if (tRating >= 5.0) tRating = 4.99; // Chặn lỗi vô cực
             if (cRating >= tRating) return 0;
             return Math.ceil((currentCount * (tRating - cRating)) / (5 - tRating));
         }
 
         function createForecastCard(title, targetStar, currentRating, currentCount) {
             const needed = calcNeededReviews(currentRating, currentCount, targetStar);
-            if (needed === 0) {
-                return `<div class="forecast-card done"><div class="fc-title">${title}</div><span class="fc-value">Đã đạt! 🎉</span><div class="fc-desc">Mốc ${targetStar.toFixed(1)}★</div></div>`;
-            }
+            if (needed === 0) return `<div class="forecast-card done"><div class="fc-title">${title}</div><span class="fc-value">Đã đạt! 🎉</span><div class="fc-desc">Mốc ${targetStar.toFixed(1)}★</div></div>`;
             return `<div class="forecast-card"><div class="fc-title">${title}</div><span class="fc-value">+${needed.toLocaleString('vi-VN')}</span><div class="fc-desc">đánh giá 5★</div></div>`;
         }
 
         async function loadData() {
             try {
-                // Gọi API cào dữ liệu
-                const res = await fetch('/api/google-maps-data');
+                // GỌI API LẤY DỮ LIỆU TỪ D1 (Do code Auto của anh bắn lên)
+                const res = await fetch('/api/data');
+                if (!res.ok) throw new Error('Chưa có dữ liệu trong Database D1');
                 const data = await res.json();
                 
-                // Nếu cào thất bại (Google chặn), hiển thị lỗi đỏ ra màn hình
-                if (!res.ok || !data.success) {
-                    throw new Error(data.error || 'Không thể lấy dữ liệu Google Maps');
+                if (!data || Object.keys(data).length === 0) {
+                    throw new Error('Database D1 đang trống. Hãy chạy code Auto để bắn dữ liệu lên.');
                 }
 
-                const currentRating = parseFloat(data.rating.toFixed(1));
-                const currentCount = parseInt(data.totalReviews);
+                const currentRating = parseFloat(data.rating || 0);
+                const currentCount = parseInt(data.totalReviews || 0);
 
                 document.getElementById('gmStars').innerText = currentRating.toFixed(1) + ' ★';
                 document.getElementById('gmTotalReviews').innerText = currentCount.toLocaleString('vi-VN');
@@ -183,17 +181,89 @@
                 html += createForecastCard(`Mốc 5.0★`, 5.0, currentRating, currentCount);
                 forecastBox.innerHTML = html;
 
-                // Jina AI không lấy được comment chi tiết
-                document.getElementById('reviewsContainer').innerHTML = '<p style="text-align: center; color: var(--text-muted);">Tính năng cào chi tiết bình luận đang bị Google chặn. Vui lòng dùng API chính thức nếu muốn xem.</p>';
-                document.getElementById('weeklySummary').innerHTML = '';
+                // Render lịch sử đánh giá
+                renderReviews(data.reviewsList || []);
 
             } catch (error) {
-                // Hiển thị lỗi nếu cào thất bại
-                document.getElementById('gmStars').innerText = "Lỗi";
-                document.getElementById('gmTotalReviews').innerText = "Lỗi";
+                document.getElementById('gmStars').innerText = "--";
+                document.getElementById('gmTotalReviews').innerText = "--";
                 document.getElementById('forecastBox').innerHTML = `<p style="color: red; grid-column: span 2; text-align: center; font-weight: bold;">${error.message}</p>`;
-                document.getElementById('reviewsContainer').innerHTML = `<p style="color: red; text-align: center;">Không có dữ liệu bình luận do bị Google chặn.</p>`;
+                document.getElementById('reviewsContainer').innerHTML = `<p style="color: red; text-align: center;">Chưa có dữ liệu đánh giá trong D1.</p>`;
             }
+        }
+
+        function renderReviews(reviews) {
+            const container = document.getElementById('reviewsContainer');
+            const weeklyContainer = document.getElementById('weeklySummary');
+            
+            if (!reviews || reviews.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Chưa có đánh giá nào.</p>';
+                weeklyContainer.innerHTML = '';
+                return;
+            }
+
+            let countGood = 0, countBad = 0, html = '';
+            let weekData = { T2: {g:0, b:0}, T3: {g:0, b:0}, T4: {g:0, b:0}, T5: {g:0, b:0}, T6: {g:0, b:0}, T7: {g:0, b:0}, CN: {g:0, b:0} };
+
+            reviews.forEach(review => {
+                const isGood = review.stars >= 4;
+                if (isGood) countGood++; else countBad++;
+
+                const borderClass = isGood ? 'good' : 'bad';
+                const textClass = isGood ? 'good-text' : 'bad-text';
+                const starString = '★'.repeat(review.stars) + '☆'.repeat(5 - review.stars);
+                const firstLetter = review.name ? review.name.charAt(0).toUpperCase() : '?';
+
+                let dayKey = 'T7'; // Mặc định
+                if (review.time) {
+                    if (review.time.includes('Hôm qua')) dayKey = 'T6';
+                    if (review.time.includes('Thứ 2')) dayKey = 'T2';
+                    if (review.time.includes('Thứ 3')) dayKey = 'T3';
+                    if (review.time.includes('Thứ 4')) dayKey = 'T4';
+                    if (review.time.includes('Thứ 5')) dayKey = 'T5';
+                    if (review.time.includes('Thứ 6')) dayKey = 'T6';
+                    if (review.time.includes('Thứ 7')) dayKey = 'T7';
+                }
+                if (isGood) weekData[dayKey].g++; else weekData[dayKey].b++;
+
+                html += `
+                    <div class="review-item ${borderClass}">
+                        <div class="review-left">
+                            <div class="review-avatar">${firstLetter}</div>
+                            <div class="review-info">
+                                <h4>${review.name || 'Ẩn danh'}</h4>
+                                <div class="review-stars ${textClass}">${starString} <span style="font-size:0.8rem; font-weight:400;">- ${review.content || 'Không có nội dung'}</span></div>
+                            </div>
+                        </div>
+                        <div class="review-time">${review.time || 'Gần đây'}</div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            document.getElementById('countGood').innerText = countGood;
+            document.getElementById('countBad').innerText = countBad;
+
+            // Vẽ biểu đồ tuần
+            let weekHtml = '';
+            let maxVal = 1;
+            for (let k in weekData) { maxVal = Math.max(maxVal, weekData[k].g, weekData[k].b); }
+
+            for (let k in weekData) {
+                const gHeight = weekData[k].g === 0 ? 0 : Math.max((weekData[k].g / maxVal) * 100, 10);
+                const bHeight = weekData[k].b === 0 ? 0 : Math.max((weekData[k].b / maxVal) * 100, 10);
+                weekHtml += `
+                    <div class="day-column">
+                        <div class="day-bar-container">
+                            ${weekData[k].g > 0 ? `<div class="bar good" style="height: ${gHeight}%"></div>` : ''}
+                            ${weekData[k].b > 0 ? `<div class="bar bad" style="height: ${bHeight}%"></div>` : ''}
+                        </div>
+                        <div class="day-total">${weekData[k].g + weekData[k].b}</div>
+                        <div class="day-label">${k}</div>
+                    </div>
+                `;
+            }
+            weeklyContainer.innerHTML = weekHtml;
         }
 
         window.onload = loadData;
