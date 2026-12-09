@@ -2,7 +2,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     
-    // Hàm đọc Cookie
+    // Hàm đọc Cookie để kiểm tra trạng thái đăng nhập
     const getCookie = (name) => {
       const cookieString = request.headers.get('Cookie');
       if (!cookieString) return null;
@@ -13,7 +13,7 @@ export default {
     const isLoggedIn = getCookie('admin_token') === 'logged_in';
 
     // ==========================================
-    // DANH SÁCH TÀI KHOẢN (Lưu thẳng trên Github)
+    // DANH SÁCH TÀI KHOẢN (Lưu cứng trên Github)
     // ==========================================
     const ACCOUNTS = {
       "dark": "clone123",
@@ -26,7 +26,7 @@ export default {
     };
 
     // ==========================================
-    // 1. XỬ LÝ ĐĂNG NHẬP
+    // 1. API ĐĂNG NHẬP
     // ==========================================
     if (url.pathname === '/api/login' && request.method === 'POST') {
       try {
@@ -42,7 +42,6 @@ export default {
             }
           });
         }
-        
         return new Response(JSON.stringify({ error: "Sai tài khoản hoặc mật khẩu!" }), { status: 401, headers: { 'Content-Type': 'application/json' } });
       } catch (e) {
         return new Response(JSON.stringify({ error: "Lỗi dữ liệu" }), { status: 400 });
@@ -50,7 +49,7 @@ export default {
     }
 
     // ==========================================
-    // 2. API LẤY & LƯU DATA (D1 Database)
+    // 2. API LẤY & LƯU DATA (Yêu cầu đăng nhập)
     // ==========================================
     if (url.pathname.startsWith('/api/') && url.pathname !== '/api/login') {
       if (!isLoggedIn) return new Response(JSON.stringify({ error: "Chưa đăng nhập" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
@@ -73,41 +72,40 @@ export default {
     }
 
     // ==========================================
-    // 3. CHẶN TRUY CẬP FILE HTML TRỰC TIẾP
+    // 3. CHẶN TRUY CẬP FILE HTML TRỰC TIẾP (Bảo mật)
     // ==========================================
     if (url.pathname === '/admin.html' || url.pathname === '/login.html') {
         return new Response("Không tìm thấy trang (404)", { status: 404 });
     }
 
     // ==========================================
-    // 4. ĐIỀU HƯỚNG TRANG /admin (Đã sửa lỗi vòng lặp)
+    // 4. ĐIỀU HƯỚNG TRANG /admin (BẮT BUỘC LOGIN)
     // ==========================================
+    // Kiểm tra cả trường hợp có dấu / ở cuối (/admin và /admin/)
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
-      let targetFile = '/login.html';
-      if (isLoggedIn) {
-          targetFile = '/admin.html';
+      
+      // Nếu CHƯA đăng nhập -> Bắt buộc trả về file login.html
+      if (!isLoggedIn) {
+        // Tạo URL nội bộ để fetch file, tránh vòng lặp redirect
+        const loginUrl = new URL('/login.html', request.url);
+        return env.ASSETS.fetch(new Request(loginUrl.toString(), request));
       }
       
-      // Tạo URL tuyệt đối để fetch file, tránh bị redirect
-      const assetUrl = new URL(targetFile, request.url);
-      const assetRequest = new Request(assetUrl.toString(), {
-          method: 'GET',
-          headers: request.headers
-      });
-
-      return env.ASSETS.fetch(assetRequest);
+      // Nếu ĐÃ đăng nhập -> Trả về file admin.html
+      const adminUrl = new URL('/admin.html', request.url);
+      return env.ASSETS.fetch(new Request(adminUrl.toString(), request));
     }
 
     // ==========================================
-    // 5. TRANG CHỦ VÀ CÁC FILE TĨNH KHÁC (CSS, JS, ẢNH)
+    // 5. TRANG CHỦ VÀ CÁC FILE TĨNH KHÁC
     // ==========================================
-    // Nếu truy cập trang chủ, đảm bảo trả về index.html
+    // Đảm bảo trang chủ luôn trả về index.html
     if (url.pathname === '/' || url.pathname === '') {
         const indexUrl = new URL('/index.html', request.url);
         return env.ASSETS.fetch(new Request(indexUrl.toString(), request));
     }
 
-    // Các file tĩnh khác (ảnh, css...) trả về bình thường
+    // Trả về các file tĩnh khác (css, js, ảnh...)
     return env.ASSETS.fetch(request);
   },
 };
