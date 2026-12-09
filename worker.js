@@ -24,7 +24,7 @@ export default {
     };
 
     // ==========================================
-    // 1. XỬ LÝ ĐĂNG NHẬP
+    // 1. XỬ LÝ ĐĂNG NHẬP (Tạo Session Cookie)
     // ==========================================
     if (url.pathname === '/api/login' && request.method === 'POST') {
       try {
@@ -36,7 +36,7 @@ export default {
           return new Response(JSON.stringify({ success: true }), {
             headers: { 
               'Content-Type': 'application/json',
-              // ĐÃ XÓA Max-Age. Cookie này sẽ tự biến mất khi đóng trình duyệt
+              // Cookie không có Max-Age => Tự xóa khi đóng trình duyệt
               'Set-Cookie': 'admin_token=logged_in; Path=/; HttpOnly; SameSite=Strict' 
             }
           });
@@ -48,7 +48,7 @@ export default {
     }
 
     // ==========================================
-    // 2. API LẤY & LƯU DATA (Yêu cầu đăng nhập)
+    // 2. API LẤY & LƯU DATA
     // ==========================================
     if (url.pathname.startsWith('/api/') && url.pathname !== '/api/login') {
       if (!isLoggedIn) return new Response(JSON.stringify({ error: "Chưa đăng nhập" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
@@ -78,23 +78,19 @@ export default {
     }
 
     // ==========================================
-    // 4. ĐIỀU HƯỚNG TRANG /admin (BẮT BUỘC LOGIN)
+    // 4. ĐIỀU HƯỚNG TRANG /admin (ĐÃ SỬA LỖI CRASH)
     // ==========================================
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
       
-      // Nếu CHƯA đăng nhập -> Bắt buộc trả về login.html
       if (!isLoggedIn) {
         const loginUrl = new URL('/login.html', request.url);
-        return env.ASSETS.fetch(new Request(loginUrl.toString(), request), {
-            headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } // Ép trình duyệt không lưu cache trang login
-        });
+        // Sửa lại: Chỉ truyền 1 tham số Request vào fetch
+        return env.ASSETS.fetch(new Request(loginUrl.toString(), request));
       }
       
-      // Nếu ĐÃ đăng nhập -> Trả về admin.html
       const adminUrl = new URL('/admin.html', request.url);
-      return env.ASSETS.fetch(new Request(adminUrl.toString(), request), {
-          headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } // Ép trình duyệt không lưu cache trang admin
-      });
+      // Sửa lại: Chỉ truyền 1 tham số Request vào fetch
+      return env.ASSETS.fetch(new Request(adminUrl.toString(), request));
     }
 
     // ==========================================
