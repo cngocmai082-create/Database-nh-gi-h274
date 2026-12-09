@@ -128,7 +128,7 @@
                 <div class="card-header">
                     <div>
                         <h2>Mục Tiêu Tăng Sao</h2>
-                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">Tính toán dựa trên tổng đánh giá hiện tại</p>
+                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">Dữ liệu tính từ Database D1</p>
                     </div>
                 </div>
                 
@@ -152,15 +152,13 @@
             <div class="card">
                 <div class="card-header">
                     <div>
-                        <h2>Lịch Sử Đánh Giá (Dữ liệu thật)</h2>
-                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">Tự động tổng hợp từ Google Maps</p>
+                        <h2>Lịch Sử Đánh Giá</h2>
+                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">Dữ liệu từ code Auto của bạn</p>
                     </div>
                 </div>
 
                 <div class="section-title" style="font-size: 0.95rem; margin-bottom: 10px;">Tổng hợp đánh giá tuần này</div>
-                <div class="weekly-summary" id="weeklySummary">
-                    <!-- Render từ JS -->
-                </div>
+                <div class="weekly-summary" id="weeklySummary"></div>
 
                 <div class="review-summary">
                     <div class="badge-summary badge-good">👍 Đánh giá tốt: <span id="countGood">0</span></div>
@@ -180,6 +178,7 @@
             window.location.href = '/admin';
         }
 
+        // Vẽ biểu đồ
         const ctx = document.getElementById('cryptoChart').getContext('2d');
         let gradientLine = ctx.createLinearGradient(0, 0, 0, 300);
         gradientLine.addColorStop(0, 'rgba(5, 150, 105, 0.2)'); gradientLine.addColorStop(1, 'rgba(5, 150, 105, 0.0)'); 
@@ -196,11 +195,18 @@
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { min: 0, max: 5, display: false } } }
         });
 
+        // Hàm tính toán đã được sửa lỗi vô cực (∞)
         function calcNeededReviews(currentRating, currentCount, targetRating) {
             const cRating = parseFloat(currentRating.toFixed(1));
-            const tRating = parseFloat(targetRating.toFixed(1));
+            let tRating = parseFloat(targetRating.toFixed(1));
+            
+            // SỬA LỖI TẠI ĐÂY: Nếu mục tiêu là 5.0, ta dùng 4.99 để tránh chia cho 0
+            if (tRating >= 5.0) tRating = 4.99; 
+            
             if (cRating >= tRating) return 0;
-            return Math.ceil((currentCount * (tRating - cRating)) / (5 - tRating));
+            
+            const needed = Math.ceil((currentCount * (tRating - cRating)) / (5 - tRating));
+            return needed;
         }
 
         function createForecastCard(title, targetStar, currentRating, currentCount) {
@@ -211,19 +217,27 @@
             return `<div class="forecast-card"><div class="fc-title">${title}</div><span class="fc-value">+${needed.toLocaleString('vi-VN')}</span><div class="fc-desc">đánh giá 5★</div></div>`;
         }
 
-        async function loadGoogleMapsData() {
+        async function loadData() {
             try {
-                const res = await fetch('/api/google-maps-data');
-                if (!res.ok) throw new Error('Lỗi API');
+                // Lấy dữ liệu thật từ Database D1 (thông qua API /api/data)
+                const res = await fetch('/api/data');
+                if (!res.ok) throw new Error('Chưa có dữ liệu trong Database');
                 const data = await res.json();
 
-                const currentRating = parseFloat(data.rating.toFixed(1));
-                const currentCount = parseInt(data.totalReviews);
+                // Nếu D1 trống, hiển thị thông báo chờ code auto
+                if (!data || Object.keys(data).length === 0) {
+                    document.getElementById('forecastBox').innerHTML = `<p style="text-align: center; color: red; grid-column: span 2;">Chưa có dữ liệu. Hãy chạy code Auto để đẩy data lên D1.</p>`;
+                    return;
+                }
+
+                const currentRating = parseFloat(data.rating || 0);
+                const currentCount = parseInt(data.totalReviews || 0);
 
                 document.getElementById('gmStars').innerText = currentRating.toFixed(1) + ' ★';
                 document.getElementById('gmTotalReviews').innerText = currentCount.toLocaleString('vi-VN');
                 document.getElementById('currentScoreDisplay').innerHTML = `${currentRating.toFixed(1)} <span style="font-size: 1rem; color: var(--text-muted);">/5</span>`;
 
+                // Vẽ kế hoạch tăng sao
                 const forecastBox = document.getElementById('forecastBox');
                 let html = '';
                 html += createForecastCard(`Tăng 0.1★ (Lên ${(currentRating + 0.1).toFixed(1)}★)`, Math.min(currentRating + 0.1, 5.0), currentRating, currentCount);
@@ -232,12 +246,12 @@
                 html += createForecastCard(`Mốc tối đa 5.0★`, 5.0, currentRating, currentCount);
                 forecastBox.innerHTML = html;
 
-                // RENDER LỊCH SỬ THẬT TỪ API
-                renderRealReviews(data.reviewsList);
+                // Vẽ lịch sử đánh giá
+                renderRealReviews(data.reviewsList || []);
 
             } catch (error) {
-                document.getElementById('forecastBox').innerHTML = `<p style="color: red; grid-column: span 2; text-align: center;">Lỗi tải dữ liệu.</p>`;
-                document.getElementById('reviewsContainer').innerHTML = `<p style="color: red; text-align: center;">${error.message}</p>`;
+                document.getElementById('forecastBox').innerHTML = `<p style="color: red; grid-column: span 2; text-align: center;">${error.message}</p>`;
+                document.getElementById('reviewsContainer').innerHTML = `<p style="color: red; text-align: center;">Chưa có đánh giá nào trong D1.</p>`;
             }
         }
 
@@ -247,12 +261,12 @@
             
             if (!reviews || reviews.length === 0) {
                 container.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Chưa có đánh giá nào.</p>';
+                weeklyContainer.innerHTML = '';
                 return;
             }
 
             let countGood = 0, countBad = 0, html = '';
-
-            // Dữ liệu tạm để vẽ biểu đồ tuần dựa trên 5 comment thật lấy được
+            // Mảng lưu trữ dữ liệu cho biểu đồ tuần
             let weekData = { T2: {g:0, b:0}, T3: {g:0, b:0}, T4: {g:0, b:0}, T5: {g:0, b:0}, T6: {g:0, b:0}, T7: {g:0, b:0}, CN: {g:0, b:0} };
 
             reviews.forEach(review => {
@@ -262,11 +276,14 @@
                 const borderClass = isGood ? 'good' : 'bad';
                 const textClass = isGood ? 'good-text' : 'bad-text';
                 const starString = '★'.repeat(review.stars) + '☆'.repeat(5 - review.stars);
-                const firstLetter = review.name.charAt(0).toUpperCase();
+                const firstLetter = review.name ? review.name.charAt(0).toUpperCase() : '?';
 
-                // Gán tạm vào biểu đồ tuần dựa trên từ khóa thời gian
-                let dayKey = 'CN'; // Mặc định CN
-                if (review.time.includes('giờ') || review.time.includes('ngày')) dayKey = 'T7'; // Giả lập
+                // Tự động phân loại ngày dựa vào chữ "Hôm nay", "Hôm qua", v.v... (Nếu data của anh có cột này)
+                let dayKey = 'CN'; 
+                if (review.time) {
+                    if (review.time.includes('Hôm nay')) dayKey = 'T7'; // Demo
+                    if (review.time.includes('Hôm qua')) dayKey = 'T6'; // Demo
+                }
                 if (isGood) weekData[dayKey].g++; else weekData[dayKey].b++;
 
                 html += `
@@ -274,11 +291,11 @@
                         <div class="review-left">
                             <div class="review-avatar">${firstLetter}</div>
                             <div class="review-info">
-                                <h4>${review.name}</h4>
-                                <div class="review-stars ${textClass}">${starString} <span style="font-size:0.8rem; font-weight:400;">- ${review.content}</span></div>
+                                <h4>${review.name || 'Ẩn danh'}</h4>
+                                <div class="review-stars ${textClass}">${starString} <span style="font-size:0.8rem; font-weight:400;">- ${review.content || 'Không có nội dung'}</span></div>
                             </div>
                         </div>
-                        <div class="review-time">${review.time}</div>
+                        <div class="review-time">${review.time || 'Gần đây'}</div>
                     </div>
                 `;
             });
@@ -287,10 +304,9 @@
             document.getElementById('countGood').innerText = countGood;
             document.getElementById('countBad').innerText = countBad;
 
-            // Render biểu đồ tuần
+            // Vẽ biểu đồ tuần
             let weekHtml = '';
             let maxVal = 1;
-            // Tìm max
             for (let k in weekData) { maxVal = Math.max(maxVal, weekData[k].g, weekData[k].b); }
 
             for (let k in weekData) {
@@ -310,7 +326,7 @@
             weeklyContainer.innerHTML = weekHtml;
         }
 
-        window.onload = loadGoogleMapsData;
+        window.onload = loadData;
     </script>
 </body>
 </html>
