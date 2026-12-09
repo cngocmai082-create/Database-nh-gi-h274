@@ -49,7 +49,7 @@ export default {
     }
 
     // ==========================================
-    // 2. API CÀO DỮ LIỆU GOOGLE MAPS (KHÔNG CẦN API KEY)
+    // 2. API CÀO DỮ LIỆU GOOGLE MAPS (ĐÃ SỬA LỖI SỐ ẢO)
     // ==========================================
     if (url.pathname === '/api/google-maps-data' && request.method === 'GET') {
       if (!isLoggedIn) return new Response("Chưa đăng nhập", { status: 403 });
@@ -57,7 +57,6 @@ export default {
       const mapsUrl = 'https://maps.app.goo.gl/umDgyJ8wbVGEaVPQ6';
       
       try {
-        // Dùng Jina AI Proxy để đọc nội dung trang Google Maps
         const proxyUrl = `https://r.jina.ai/${mapsUrl}`;
         const res = await fetch(proxyUrl);
         const text = await res.text();
@@ -66,11 +65,13 @@ export default {
         const ratingMatch = text.match(/([0-9.]+)\s*stars?/i) || text.match(/Rating:\s*([0-9.]+)/i);
         const reviewMatch = text.match(/([0-9,]+)\s*reviews?/i) || text.match(/Reviews:\s*([0-9,]+)/i);
 
-        let rating = 4.3; // Số liệu mặc định dự phòng
-        let totalReviews = 127;
+        // NẾU KHÔNG CÀO ĐƯỢC THÌ BÁO LỖI, KHÔNG DÙNG SỐ ẢO
+        if (!ratingMatch || !reviewMatch) {
+           throw new Error("Google Maps đã thay đổi cấu trúc hoặc chặn IP. Không thể lấy số liệu tự động.");
+        }
 
-        if (ratingMatch) rating = parseFloat(ratingMatch[1]);
-        if (reviewMatch) totalReviews = parseInt(reviewMatch[1].replace(/,/g, ''));
+        let rating = parseFloat(ratingMatch[1]);
+        let totalReviews = parseInt(reviewMatch[1].replace(/,/g, ''));
 
         return new Response(JSON.stringify({
           success: true,
@@ -82,11 +83,8 @@ export default {
       } catch (error) {
         return new Response(JSON.stringify({
           success: false,
-          name: "Hồng Trà Ngô Gia H274",
-          rating: 4.3,
-          totalReviews: 127,
-          error: "Không thể cào dữ liệu, đang dùng số liệu mặc định."
-        }), { headers: { 'Content-Type': 'application/json' } });
+          error: error.message
+        }), { status: 500, headers: { 'Content-Type': 'application/json' } });
       }
     }
 
@@ -130,13 +128,11 @@ export default {
         newRes.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
         return newRes;
       }
-      // Nếu đã đăng nhập thì đá sang dashboard
       return Response.redirect(new URL('/dashboard', request.url).toString(), 302);
     }
 
     if (url.pathname === '/dashboard') {
       if (!isLoggedIn) {
-        // Nếu chưa đăng nhập thì đá về admin để login
         return Response.redirect(new URL('/admin', request.url).toString(), 302);
       }
       const res = await env.ASSETS.fetch(new Request(new URL('/admin.html', request.url), request));
@@ -146,7 +142,7 @@ export default {
     }
 
     // ==========================================
-    // 6. TRANG CHỦ (ĐÃ FIX LỖI 404)
+    // 6. TRANG CHỦ
     // ==========================================
     if (url.pathname === '/' || url.pathname === '') {
         const res = await env.ASSETS.fetch(new Request(new URL('/index.html', request.url), request));
@@ -156,7 +152,7 @@ export default {
     }
 
     // ==========================================
-    // 7. CÁC FILE TĨNH KHÁC (CSS, JS, ẢNH...)
+    // 7. CÁC FILE TĨNH KHÁC
     // ==========================================
     return env.ASSETS.fetch(request);
   },
