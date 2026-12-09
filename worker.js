@@ -26,25 +26,49 @@ export default {
       } catch (e) { return new Response(JSON.stringify({ error: "Lỗi dữ liệu" }), { status: 400 }); }
     }
 
-    // 2. API LẤY DỮ LIỆU QUA SERPAPI (Đã nhúng Key)
+    // 2. API LẤY DỮ LIỆU GOOGLE MAPS QUA LINK RÚT GỌN
     if (url.pathname === '/api/google-maps-data' && request.method === 'GET') {
       if (!isLoggedIn) return new Response("Chưa đăng nhập", { status: 403 });
 
-      // ĐÃ NHÚNG API KEY CỦA ANH VÀO ĐÂY
-      const apiKey = "27781832fd9609625a1e9db6a8b7a0f5a2449172d7c59ee11983ab9a482cfe97";
-      
-      try {
-        const query = "Hồng Trà Ngô Gia H274"; 
-        const serpUrl = `https://serpapi.com/search.json?engine=google_maps&q=${encodeURIComponent(query)}&api_key=${apiKey}`;
-        
-        const res = await fetch(serpUrl);
-        const data = await res.json();
+      const apiKey = env.SERPAPI_KEY;
+      if (!apiKey) return new Response(JSON.stringify({ error: "Chưa cấu hình SERPAPI_KEY" }), { status: 500 });
 
-        if (!data.local_results || data.local_results.length === 0) {
-          throw new Error("Không tìm thấy quán trên Google Maps (Thử đổi tên quán chính xác hơn)");
+      const shortLink = 'https://maps.app.goo.gl/umDgyJ8wbVGEaVPQ6';
+
+      try {
+        // Bước 1: Mở link rút gọn để lấy URL đầy đủ và trích xuất place_id
+        const expandRes = await fetch(shortLink, { redirect: 'manual' });
+        const fullUrl = expandRes.headers.get('location');
+        if (!fullUrl) throw new Error("Không thể mở link rút gọn");
+
+        // Tìm place_id trong URL đầy đủ (thường có dạng /place/.../data=...!4m...!3m...!1s0x...:0x... hoặc /place/.../data=...!4m...!3m...!1s...)
+        let placeId = null;
+        const placeIdMatch = fullUrl.match(/!1s([a-zA-Z0-9_-]+)/) || fullUrl.match(/place_id:([a-zA-Z0-9_-]+)/);
+        if (placeIdMatch) {
+          placeId = placeIdMatch[1];
         }
 
-        const place = data.local_results[0];
+        // Nếu không tìm thấy place_id trong URL, thử lấy từ tham số "cid" hoặc "query"
+        if (!placeId) {
+          const cidMatch = fullUrl.match(/cid=(\d+)/);
+          if (cidMatch) {
+            // SerpApi cũng hỗ trợ data_cid, nhưng cần chuyển đổi; tạm thời báo lỗi để tránh phức tạp
+            throw new Error("Không trích xuất được place_id từ link (chỉ có CID)");
+          }
+          throw new Error("Không tìm thấy place_id trong link Google Maps");
+        }
+
+        // Bước 2: Gọi SerpApi với place_id
+        const serpUrl = `https://serpapi.com/search.json?engine=google_maps&place_id=${placeId}&api_key=${apiKey}`;
+        const serpRes = await fetch(serpUrl);
+        const data = await serpRes.json();
+
+        // SerpApi trả về object trực tiếp (không phải mảng local_results) khi dùng place_id
+        if (!data.place_results) {
+          throw new Error("Không lấy được dữ liệu địa điểm từ SerpApi");
+        }
+
+        const place = data.place_results;
         
         let reviewsList = [];
         if (place.user_reviews) {
@@ -69,7 +93,7 @@ export default {
       }
     }
 
-    // 3. API D1 (Lưu data nếu cần)
+    // 3. API D1 (giữ nguyên)
     if (url.pathname.startsWith('/api/') && url.pathname !== '/api/login' && url.pathname !== '/api/google-maps-data') {
       if (!isLoggedIn) return new Response(JSON.stringify({ error: "Chưa đăng nhập" }), { status: 403 });
       if (url.pathname === '/api/data' && request.method === 'GET') {
@@ -88,7 +112,7 @@ export default {
       }
     }
 
-    // 4. ĐIỀU HƯỚNG
+    // 4. ĐIỀU HƯỚNG (giữ nguyên)
     if (url.pathname === '/admin.html' || url.pathname === '/login.html') return new Response("404", { status: 404 });
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
       if (!isLoggedIn) return env.ASSETS.fetch(new Request(new URL('/login.html', request.url), request));
