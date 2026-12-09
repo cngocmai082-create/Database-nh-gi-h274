@@ -2,76 +2,359 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Đăng Nhập | Web Admin Đánh Giá H274</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-            --bg-gradient: linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 100%);
-            --text-dark: #1e293b;
-            --text-muted: #64748b;
+            --primary-color: #059669;
+            --primary-hover: #047857;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.25);
+            --text-light: #ffffff;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
-        body { display: flex; justify-content: center; align-items: center; height: 100vh; background: var(--bg-gradient); overflow: hidden; }
-        .bg-shape { position: absolute; border-radius: 50%; filter: blur(80px); z-index: -1; animation: float 6s infinite ease-in-out alternate; }
-        .shape-1 { width: 300px; height: 300px; background: rgba(99, 102, 241, 0.4); top: -50px; left: -50px; }
-        .shape-2 { width: 400px; height: 400px; background: rgba(139, 92, 246, 0.3); bottom: -100px; right: -100px; animation-delay: -3s; }
-        @keyframes float { 0% { transform: translate(0, 0); } 100% { transform: translate(30px, 30px); } }
-        .login-box { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.8); padding: 40px; border-radius: 24px; width: 100%; max-width: 400px; box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.1); text-align: center; animation: zoomIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        @keyframes zoomIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
-        .icon-lock { width: 60px; height: 60px; background: var(--primary-gradient); border-radius: 50%; display: flex; justify-content: center; align-items: center; margin: 0 auto 20px; color: white; font-size: 24px; box-shadow: 0 8px 16px rgba(99, 102, 241, 0.3); }
+
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+        }
+
+        body { 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            background-color: #022c22; /* Màu nền dự phòng */
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* --- 1. HIỆU ỨNG NỀN ĐỘNG (ZOOM CHẬM) --- */
+        .bg-image {
+            position: absolute;
+            top: -5%; left: -5%; right: -5%; bottom: -5%;
+            /* Ảnh đồi trà */
+            background: url('https://images.unsplash.com/photo-1597481499750-3e6b22637e12?q=80&w=2070&auto=format&fit=crop') center/cover no-repeat;
+            z-index: 1;
+            animation: slowZoom 25s infinite alternate ease-in-out;
+        }
+
+        @keyframes slowZoom {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.15); }
+        }
+
+        /* Lớp phủ tối giúp khung đăng nhập nổi bật */
+        .bg-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, rgba(4, 120, 87, 0.6) 0%, rgba(0, 0, 0, 0.7) 100%);
+            z-index: 2;
+        }
+
+        /* --- 2. HIỆU ỨNG LÁ TRÀ RƠI --- */
+        .leaves-container {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 3;
+            pointer-events: none; /* Không cản trở click */
+            overflow: hidden;
+        }
+
+        .leaf {
+            position: absolute;
+            top: -10%;
+            background: linear-gradient(to bottom right, #34d399, #047857);
+            border-radius: 0 100% 0 100%; /* Tạo hình chiếc lá */
+            box-shadow: 0 0 10px rgba(52, 211, 153, 0.3);
+            opacity: 0;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            0% { 
+                transform: translateY(0) rotate(0deg) translateX(0); 
+                opacity: 0;
+            }
+            10% { 
+                opacity: 0.8; 
+            }
+            90% { 
+                opacity: 0.8; 
+            }
+            100% { 
+                transform: translateY(110vh) rotate(360deg) translateX(50px); 
+                opacity: 0;
+            }
+        }
+
+        /* --- 3. KHUNG ĐĂNG NHẬP KÍNH MỜ --- */
+        .login-box { 
+            position: relative;
+            z-index: 10;
+            background: var(--glass-bg); 
+            backdrop-filter: blur(16px); 
+            -webkit-backdrop-filter: blur(16px); 
+            border: 1px solid var(--glass-border); 
+            padding: 45px 35px; 
+            border-radius: 24px; 
+            width: 100%; 
+            max-width: 400px; 
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6); 
+            text-align: center; 
+            
+            /* Hiệu ứng xuất hiện */
+            opacity: 0;
+            transform: translateY(30px);
+            animation: slideUpFade 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes slideUpFade {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .icon-lock { 
+            width: 65px; 
+            height: 65px; 
+            background: linear-gradient(135deg, #10b981 0%, #047857 100%); 
+            border-radius: 50%; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            margin: 0 auto 20px; 
+            color: white; 
+            font-size: 28px; 
+            box-shadow: 0 10px 20px -5px rgba(4, 120, 87, 0.6); 
+        }
+
+        h2 { 
+            font-size: 1.6rem; 
+            color: var(--text-light); 
+            margin-bottom: 8px; 
+            font-weight: 700; 
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+        }
         
-        /* SỬA TIÊU ĐỀ TẠI ĐÂY */
-        h2 { font-size: 1.5rem; color: var(--text-dark); margin-bottom: 5px; font-weight: 700; text-transform: uppercase; }
+        p.subtitle { 
+            color: #d1d5db; 
+            font-size: 0.95rem; 
+            margin-bottom: 35px; 
+        }
+
+        .input-group { 
+            position: relative; 
+            margin-bottom: 20px; 
+            text-align: left; 
+        }
+
+        .input-group label { 
+            display: block; 
+            font-size: 0.85rem; 
+            font-weight: 600; 
+            color: #e5e7eb; 
+            margin-bottom: 8px; 
+            margin-left: 5px; 
+        }
+
+        .input-group input { 
+            width: 100%; 
+            padding: 16px 20px; 
+            border: 2px solid transparent; 
+            border-radius: 12px; 
+            background: rgba(255, 255, 255, 0.1); 
+            font-size: 1rem; 
+            color: var(--text-light); 
+            transition: all 0.3s ease; 
+            outline: none;
+        }
         
-        p.subtitle { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 30px; }
-        .input-group { position: relative; margin-bottom: 20px; text-align: left; }
-        .input-group label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; margin-left: 5px; }
-        .input-group input { width: 100%; padding: 15px 20px; border: 2px solid transparent; border-radius: 12px; background: rgba(255, 255, 255, 0.8); font-size: 1rem; color: var(--text-dark); transition: all 0.3s ease; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
-        .input-group input:focus { outline: none; border-color: #a5b4fc; background: white; box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1); }
-        .btn-login { width: 100%; padding: 16px; background: var(--primary-gradient); color: white; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 8px 20px -6px rgba(99, 102, 241, 0.5); margin-top: 10px; }
-        .btn-login:hover { transform: translateY(-2px); box-shadow: 0 12px 25px -6px rgba(99, 102, 241, 0.6); }
-        .btn-login:active { transform: scale(0.98); }
-        .error-msg { color: #ef4444; font-size: 0.9rem; font-weight: 600; margin-top: 15px; height: 20px; opacity: 0; transition: opacity 0.3s; }
-        .error-msg.show { opacity: 1; }
+        .input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .input-group input:focus { 
+            border-color: #34d399; 
+            background: rgba(255, 255, 255, 0.15); 
+            box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.2); 
+        }
+
+        .btn-login { 
+            width: 100%; 
+            padding: 16px; 
+            background: var(--primary-color); 
+            color: white; 
+            border: none; 
+            border-radius: 12px; 
+            font-size: 1rem; 
+            font-weight: 700; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+            box-shadow: 0 10px 20px -5px rgba(5, 150, 105, 0.5); 
+            margin-top: 10px; 
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-login:hover { 
+            background: var(--primary-hover);
+            transform: translateY(-2px); 
+            box-shadow: 0 15px 25px -5px rgba(5, 150, 105, 0.6); 
+        }
+
+        .btn-login:active { 
+            transform: scale(0.98); 
+        }
+        
+        .btn-login.loading {
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        .error-msg { 
+            color: #fca5a5; 
+            font-size: 0.9rem; 
+            font-weight: 600; 
+            margin-top: 15px; 
+            height: 20px; 
+            opacity: 0; 
+            transition: opacity 0.3s; 
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .error-msg.show { 
+            opacity: 1; 
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
     </style>
 </head>
 <body>
-    <div class="bg-shape shape-1"></div>
-    <div class="bg-shape shape-2"></div>
+
+    <!-- 1. Nền ảnh đồi trà chuyển động -->
+    <div class="bg-image"></div>
+    <div class="bg-overlay"></div>
+
+    <!-- 2. Container chứa lá rơi (Sẽ được JS bơm vào) -->
+    <div class="leaves-container" id="leavesContainer"></div>
+
+    <!-- 3. Khung Đăng Nhập -->
     <div class="login-box">
-        <div class="icon-lock">🔒</div>
+        <div class="icon-lock">🍃</div>
         
-        <!-- SỬA TÊN WEB TẠI ĐÂY -->
-        <h2>Web Admin Đánh Giá H274</h2>
-        
+        <h2>Web Admin H274</h2>
         <p class="subtitle">Vui lòng đăng nhập để tiếp tục</p>
+        
         <div class="input-group">
             <label>Tài khoản</label>
             <input type="text" id="username" placeholder="Nhập tài khoản..." autocomplete="off">
         </div>
+        
         <div class="input-group">
             <label>Mật khẩu</label>
             <input type="password" id="password" placeholder="Nhập mật khẩu...">
         </div>
-        <button class="btn-login" onclick="handleLogin()">Đăng Nhập Ngay</button>
+        
+        <button class="btn-login" id="btnLogin" onclick="handleLogin()">Đăng Nhập</button>
         <div class="error-msg" id="errorMsg"></div>
     </div>
+
     <script>
+        // ==========================================
+        // HIỆU ỨNG LÁ TRÀ RƠI TỰ ĐỘNG
+        // ==========================================
+        function createLeaves() {
+            const container = document.getElementById('leavesContainer');
+            const numberOfLeaves = 20; // Số lượng lá rơi (chỉnh ít lại để mượt máy yếu)
+
+            for (let i = 0; i < numberOfLeaves; i++) {
+                const leaf = document.createElement('div');
+                leaf.classList.add('leaf');
+                
+                // Kích thước lá ngẫu nhiên (từ 10px đến 25px)
+                const size = Math.random() * 15 + 10;
+                leaf.style.width = `${size}px`;
+                leaf.style.height = `${size}px`;
+                
+                // Vị trí xuất phát ngẫu nhiên (Trải đều từ trái sang phải)
+                leaf.style.left = `${Math.random() * 100}vw`;
+                
+                // Thời gian rơi ngẫu nhiên (từ 8s đến 15s)
+                const fallDuration = Math.random() * 7 + 8;
+                leaf.style.animationDuration = `${fallDuration}s`;
+                
+                // Độ trễ ngẫu nhiên (để lá không rơi cùng lúc)
+                leaf.style.animationDelay = `${Math.random() * -15}s`; 
+                
+                // Độ mờ ngẫu nhiên
+                leaf.style.opacity = Math.random() * 0.5 + 0.3;
+
+                container.appendChild(leaf);
+            }
+        }
+
+        // Chạy hiệu ứng khi tải trang
+        createLeaves();
+
+        // ==========================================
+        // XỬ LÝ ĐĂNG NHẬP
+        // ==========================================
         async function handleLogin() {
-            const user = document.getElementById('username').value;
+            const user = document.getElementById('username').value.trim();
             const pass = document.getElementById('password').value;
             const errorMsg = document.getElementById('errorMsg');
-            if(!user || !pass) { errorMsg.innerText = "Vui lòng nhập đầy đủ tài khoản và mật khẩu!"; errorMsg.classList.add('show'); return; }
+            const btn = document.getElementById('btnLogin');
+
+            if(!user || !pass) { 
+                errorMsg.innerText = "Vui lòng nhập đầy đủ tài khoản và mật khẩu!"; 
+                errorMsg.classList.add('show'); 
+                return; 
+            }
+            
+            // Hiệu ứng Loading
+            btn.innerText = "Đang kiểm tra...";
+            btn.classList.add('loading');
             errorMsg.classList.remove('show');
+
             try {
-                const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password: pass }) });
-                if (res.ok) { window.location.href = '/admin'; } 
-                else { errorMsg.innerText = "Sai tài khoản hoặc mật khẩu!"; errorMsg.classList.add('show'); }
-            } catch (error) { errorMsg.innerText = "Lỗi kết nối máy chủ!"; errorMsg.classList.add('show'); }
+                const res = await fetch('/api/login', { 
+                    method: 'POST', 
+                    headers: { 'Content-Type': 'application/json' }, 
+                    body: JSON.stringify({ username: user, password: pass }) 
+                });
+                
+                if (res.ok) { 
+                    // Đăng nhập thành công -> Chuyển sang trang Dashboard
+                    window.location.href = '/dashboard'; 
+                } else { 
+                    errorMsg.innerText = "Sai tài khoản hoặc mật khẩu!"; 
+                    errorMsg.classList.add('show'); 
+                    btn.innerText = "Đăng Nhập";
+                    btn.classList.remove('loading');
+                }
+            } catch (error) { 
+                errorMsg.innerText = "Lỗi kết nối máy chủ!"; 
+                errorMsg.classList.add('show');
+                btn.innerText = "Đăng Nhập";
+                btn.classList.remove('loading');
+            }
         }
-        document.getElementById('password').addEventListener('keypress', function (e) { if (e.key === 'Enter') { handleLogin(); } });
+
+        // Nhấn Enter để đăng nhập
+        document.getElementById('password').addEventListener('keypress', function (e) { 
+            if (e.key === 'Enter') { 
+                handleLogin(); 
+            } 
+        });
     </script>
 </body>
 </html>
