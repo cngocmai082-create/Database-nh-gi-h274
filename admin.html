@@ -52,43 +52,28 @@
 
         /* SIDEBAR MINI (ĐÓNG LẠI) */
         .sidebar {
-            display: none; /* Ẩn trên mobile */
-            width: 80px; /* Thu gọn */
-            background: var(--bg-glass); backdrop-filter: blur(20px);
-            border-right: 1px solid var(--border-glass);
-            padding: 24px 0; height: 100vh; position: sticky; top: 0;
-            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            overflow: hidden; z-index: 100;
+            display: none; width: 80px; background: var(--bg-glass); backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border-glass); padding: 24px 0; height: 100vh; position: sticky; top: 0;
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden; z-index: 100;
             flex-direction: column; align-items: center;
         }
-        .sidebar:hover { width: 260px; align-items: flex-start; padding-left: 20px; } /* Bung ra khi hover */
+        .sidebar:hover { width: 260px; align-items: flex-start; padding-left: 20px; }
         
         .logo-area { display: flex; align-items: center; gap: 16px; font-weight: 700; font-size: 1.1rem; margin-bottom: 40px; padding-left: 12px; }
-        .logo-icon { 
-            width: 40px; height: 40px; min-width: 40px; background: var(--gradient-main); border-radius: 12px; 
-            display: flex; justify-content: center; align-items: center; color: white; font-size: 20px; flex-shrink: 0;
-        }
+        .logo-icon { width: 40px; height: 40px; min-width: 40px; background: var(--gradient-main); border-radius: 12px; display: flex; justify-content: center; align-items: center; color: white; font-size: 20px; flex-shrink: 0; }
         .logo-text { opacity: 0; transition: opacity 0.3s; white-space: nowrap;}
         .sidebar:hover .logo-text { opacity: 1; }
 
         .menu { list-style: none; display: flex; flex-direction: column; gap: 12px; width: 100%; }
-        .menu-item {
-            padding: 12px 14px; border-radius: 12px; color: var(--text-muted); 
-            font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 16px;
-            transition: all 0.3s; white-space: nowrap;
-        }
+        .menu-item { padding: 12px 14px; border-radius: 12px; color: var(--text-muted); font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 16px; transition: all 0.3s; white-space: nowrap; }
         .menu-item i { font-size: 24px; min-width: 24px; }
         .menu-item:hover { background: white; color: var(--purple); }
         .menu-item.active { background: var(--purple); color: white; }
-        
         .menu-text { opacity: 0; transition: opacity 0.3s; }
         .sidebar:hover .menu-text { opacity: 1; }
 
         /* MAIN CONTENT */
-        .main-content {
-            flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 20px;
-            max-width: 1400px; margin: 0 auto; width: 100%;
-        }
+        .main-content { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 20px; max-width: 1400px; margin: 0 auto; width: 100%; }
 
         .topbar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; }
         .page-title h1 { font-size: 1.3rem; font-weight: 700; display: flex; align-items: center; gap: 8px;}
@@ -98,24 +83,11 @@
         .user-avatar-sm { width: 32px; height: 32px; border-radius: 50%; background: var(--gradient-main); color: white; display: flex; justify-content: center; align-items: center; font-weight: 700; }
 
         /* GRID DASHBOARD */
-        .dashboard-grid {
-            display: grid;
-            grid-template-columns: 2fr 1fr;
-            gap: 20px;
-            width: 100%;
-        }
+        .dashboard-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; width: 100%; }
 
         /* CARD BASE */
-        .card {
-            background: var(--bg-glass); backdrop-filter: blur(24px);
-            border: 1px solid var(--border-glass); border-radius: var(--radius);
-            padding: 20px; box-shadow: var(--shadow-glass); position: relative;
-            display: flex; flex-direction: column; gap: 16px;
-        }
-        .card::before {
-            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-            background: var(--gradient-main); opacity: 0.6;
-        }
+        .card { background: var(--bg-glass); backdrop-filter: blur(24px); border: 1px solid var(--border-glass); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-glass); position: relative; display: flex; flex-direction: column; gap: 16px; }
+        .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--gradient-main); opacity: 0.6; }
         .card-header { display: flex; justify-content: space-between; align-items: flex-start; }
         .card-title h2 { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px;}
         .card-title h2 i { color: var(--purple); font-size: 22px; }
@@ -130,7 +102,6 @@
 
         /* KHỐI 2 & 3: STATS & ONLINE */
         .side-col { grid-column: 2 / 3; display: flex; flex-direction: column; gap: 20px; }
-        
         .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
         .stat-card { background: white; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; border: 1px solid #f1f5f9; }
         .stat-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; justify-content: center; align-items: center; font-size: 18px; }
@@ -151,9 +122,15 @@
         .forecast-box { grid-column: 1 / -1; }
         .forecast-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
             gap: 12px;
+            max-height: 350px; /* Thêm thanh cuộn nếu quá dài */
+            overflow-y: auto;
+            padding-right: 5px;
         }
+        .forecast-grid::-webkit-scrollbar { width: 4px; }
+        .forecast-grid::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
         .forecast-item {
             background: white; padding: 16px; border-radius: 16px;
             border: 1px solid #f1f5f9; display: flex; flex-direction: column; align-items: center; gap: 8px;
@@ -189,8 +166,7 @@
         @media (max-width: 899px) {
             .dashboard-grid { grid-template-columns: 1fr; }
             .chart-box, .side-col, .forecast-box, .review-box { grid-column: 1 / -1; }
-            .forecast-grid { grid-template-columns: repeat(2, 1fr); } /* Mobile chia 2 cột cho đỡ dài */
-            .user-info-header span { display: none; } /* Ẩn tên trên mobile cho gọn */
+            .user-info-header span { display: none; }
         }
     </style>
 </head>
@@ -261,16 +237,13 @@
                         </div>
                     </div>
 
-                    <!-- THAY THẾ MENU KHÁCH HÀNG: DANH SÁCH ADMIN ONLINE -->
                     <div class="card" style="padding: 16px;">
                         <div class="card-header" style="margin-bottom: 8px;">
                             <div class="card-title">
                                 <h2><i class="ph ph-users-three"></i> Admin Online</h2>
                             </div>
                         </div>
-                        <div class="admin-online-list" id="adminOnlineList">
-                            <!-- Render bằng JS -->
-                        </div>
+                        <div class="admin-online-list" id="adminOnlineList"></div>
                     </div>
                 </div>
 
@@ -279,7 +252,7 @@
                     <div class="card-header">
                         <div class="card-title">
                             <h2><i class="ph ph-target"></i> Lộ trình tăng sao</h2>
-                            <p>Cần bao nhiêu đánh giá để đạt mốc tiếp theo</p>
+                            <p>Toàn bộ mốc từ hiện tại đến 5.0★</p>
                         </div>
                     </div>
                     <div class="forecast-grid" id="forecastBox">
@@ -392,7 +365,7 @@
                 });
             } else { container.innerHTML = '<p style="color:var(--text-muted);">Chưa có đánh giá.</p>'; }
 
-            // Render Lộ trình (Dạng Lưới)
+            // Render Lộ trình (Dạng Lưới - FULL tới 5*)
             const fBox = document.getElementById('forecastBox');
             fBox.innerHTML = '';
             function calc(t) { if(t>=5)t=4.99; if(stars>=t)return 0; return Math.ceil((reviews*(t-stars))/(5-t)).toLocaleString('vi-VN'); }
@@ -401,10 +374,16 @@
             if (curr >= 5.0) { fBox.innerHTML = '<p style="color:var(--purple); font-weight:700;">Đã đạt 5.0★</p>'; return; }
 
             let html = '';
-            for (let step = 1; step <= 5; step++) { // Chỉ hiện 5 mốc gần nhất cho gọn
+            // Tính số bước cần để lên 5.0
+            let steps = Math.round((5.0 - curr) * 10);
+            if (steps < 1) steps = 1;
+
+            for (let step = 1; step <= steps; step++) {
                 let target = Math.round((curr + step * 0.1) * 10) / 10;
                 if (target > 5.0) target = 5.0;
                 let needed = calc(target);
+                
+                // Đổi màu theo độ khó
                 let color = target >= 4.9 ? 'var(--pink)' : (target >= 4.6 ? 'var(--purple)' : 'var(--cyan)');
 
                 if (needed > 0) {
@@ -416,7 +395,7 @@
                         </div>
                     `;
                 }
-                if (target === 5.0) break;
+                if (target === 5.0) break; // Dừng khi chạm 5.0
             }
             fBox.innerHTML = html;
         }
