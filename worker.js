@@ -35,8 +35,8 @@ export default {
           return new Response(JSON.stringify({ success: true }), {
             headers: { 
               'Content-Type': 'application/json',
-              // Không có Max-Age => Tắt trình duyệt là tự xóa Cookie
-              'Set-Cookie': 'admin_token=logged_in; Path=/; HttpOnly' 
+              // Tạo Session Cookie (sẽ mất khi đóng trình duyệt)
+              'Set-Cookie': 'admin_token=logged_in; Path=/; HttpOnly; SameSite=Strict' 
             }
           });
         }
@@ -47,23 +47,39 @@ export default {
     }
 
     // ==========================================
-    // 2. ĐIỀU HƯỚNG TRANG /admin
+    // 2. ĐIỀU HƯỚNG TRANG /admin (BẢO VỆ NGHIÊM NGẶT)
     // ==========================================
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
       
-      if (!isLoggedIn) {
-        // Chưa đăng nhập -> Ép trả về file login.html
-        const loginUrl = new URL('/login.html', request.url);
-        return env.ASSETS.fetch(new Request(loginUrl, request));
+      let targetFile = '/login.html';
+      if (isLoggedIn) {
+          targetFile = '/admin.html';
       }
       
-      // Đã đăng nhập -> Ép trả về file admin.html
-      const adminUrl = new URL('/admin.html', request.url);
-      return env.ASSETS.fetch(new Request(adminUrl, request));
+      const assetUrl = new URL(targetFile, request.url);
+      
+      // Lấy nội dung file từ ASSETS
+      const response = await env.ASSETS.fetch(new Request(assetUrl.toString(), request));
+      
+      // Tạo một Response mới và ÉP TRÌNH DUYỆT KHÔNG ĐƯỢC LƯU CACHE
+      const newResponse = new Response(response.body, response);
+      newResponse.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      newResponse.headers.set('Pragma', 'no-cache');
+      newResponse.headers.set('Expires', '0');
+      
+      return newResponse;
     }
 
     // ==========================================
-    // 3. API LẤY & LƯU DATA
+    // 3. CHẶN TRUY CẬP FILE HTML TRỰC TIẾP
+    // ==========================================
+    // Nếu ai đó cố tình gõ .../admin.html, hệ thống sẽ báo lỗi 404
+    if (url.pathname === '/admin.html' || url.pathname === '/login.html') {
+        return new Response("Không tìm thấy trang (404)", { status: 404 });
+    }
+
+    // ==========================================
+    // 4. API LẤY & LƯU DATA
     // ==========================================
     if (url.pathname.startsWith('/api/') && url.pathname !== '/api/login') {
       if (!isLoggedIn) return new Response(JSON.stringify({ error: "Chưa đăng nhập" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
@@ -86,15 +102,12 @@ export default {
     }
 
     // ==========================================
-    // 4. BẢO MẬT: CHẶN GÕ TRỰC TIẾP FILE HTML
+    // 5. TRANG CHỦ
     // ==========================================
-    if (url.pathname === '/admin.html' || url.pathname === '/login.html') {
-        return new Response("Không tìm thấy trang (404)", { status: 404 });
+    if (url.pathname === '/' || url.pathname === '') {
+        return env.ASSETS.fetch(new Request(new URL('/index.html', request.url), request));
     }
 
-    // ==========================================
-    // 5. TRANG CHỦ VÀ CÁC FILE KHÁC
-    // ==========================================
     return env.ASSETS.fetch(request);
   },
 };
