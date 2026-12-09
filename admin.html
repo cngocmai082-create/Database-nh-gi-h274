@@ -85,6 +85,9 @@
         /* GRID DASHBOARD */
         .dashboard-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; width: 100%; }
 
+        /* CỘT TRÁI (BAO GỒM BIỂU ĐỒ VÀ Ô MỤC TIÊU) */
+        .left-col { display: flex; flex-direction: column; gap: 20px; }
+
         /* CARD BASE */
         .card { background: var(--bg-glass); backdrop-filter: blur(24px); border: 1px solid var(--border-glass); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-glass); position: relative; display: flex; flex-direction: column; gap: 16px; }
         .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--gradient-main); opacity: 0.6; }
@@ -94,14 +97,27 @@
         .card-title p { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
 
         /* KHỐI 1: BIỂU ĐỒ */
-        .chart-box { grid-column: 1 / 2; }
         .chart-container { position: relative; height: 280px; width: 100%; }
         .score-badge { background: white; padding: 8px 16px; border-radius: 14px; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
         .score-badge i { color: #f59e0b; font-size: 22px; }
         .score-value { font-size: 1.6rem; font-weight: 800; color: var(--purple); line-height: 1; }
 
+        /* Ô NHỎ MỚI: MỤC TIÊU TRƯỚC MẮT (DƯỚI BIỂU ĐỒ) */
+        .next-goal-box {
+            background: var(--gradient-main); border: none; color: white; padding: 20px;
+            border-radius: var(--radius); box-shadow: 0 10px 25px -5px rgba(236, 72, 153, 0.4);
+            display: flex; justify-content: space-between; align-items: center; overflow: hidden; position: relative;
+        }
+        .next-goal-box::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 60%); pointer-events: none; }
+        .ng-left h3 { font-size: 1rem; font-weight: 600; opacity: 0.9; margin-bottom: 4px; }
+        .ng-left p { font-size: 1.2rem; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+        .ng-left p i { color: #facc15; }
+        .ng-right { text-align: right; }
+        .ng-right .val { font-size: 2rem; font-weight: 800; line-height: 1; display: block; text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .ng-right .desc { font-size: 0.8rem; font-weight: 600; opacity: 0.8; margin-top: 4px; display: block; }
+
         /* KHỐI 2 & 3: STATS & ONLINE */
-        .side-col { grid-column: 2 / 3; display: flex; flex-direction: column; gap: 20px; }
+        .side-col { display: flex; flex-direction: column; gap: 20px; }
         .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
         .stat-card { background: white; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; border: 1px solid #f1f5f9; }
         .stat-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; justify-content: center; align-items: center; font-size: 18px; }
@@ -124,7 +140,7 @@
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
             gap: 12px;
-            max-height: 350px; /* Thêm thanh cuộn nếu quá dài */
+            max-height: 350px;
             overflow-y: auto;
             padding-right: 5px;
         }
@@ -160,12 +176,13 @@
             .sidebar { display: flex; }
             .main-content { padding: 30px 40px; gap: 24px; }
             .page-title h1 { font-size: 1.6rem; }
+            .left-col { grid-column: 1 / 2; }
+            .side-col { grid-column: 2 / 3; }
         }
 
         /* MOBILE LAYOUT */
         @media (max-width: 899px) {
             .dashboard-grid { grid-template-columns: 1fr; }
-            .chart-box, .side-col, .forecast-box, .review-box { grid-column: 1 / -1; }
             .user-info-header span { display: none; }
         }
     </style>
@@ -209,22 +226,37 @@
             <!-- BENTO GRID -->
             <div class="dashboard-grid">
                 
-                <!-- CỘT TRÁI: BIỂU ĐỒ -->
-                <div class="card chart-box">
-                    <div class="card-header">
-                        <div class="card-title">
-                            <h2><i class="ph ph-chart-line-up"></i> Xu hướng</h2>
-                            <p>Dữ liệu biến động</p>
+                <!-- CỘT TRÁI -->
+                <div class="left-col">
+                    <!-- Khối Biểu đồ -->
+                    <div class="card chart-box">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <h2><i class="ph ph-chart-line-up"></i> Xu hướng</h2>
+                                <p>Dữ liệu biến động</p>
+                            </div>
+                            <div class="score-badge">
+                                <i class="ph-fill ph-star"></i>
+                                <span class="score-value" id="currentScoreDisplay">0.0</span>
+                            </div>
                         </div>
-                        <div class="score-badge">
-                            <i class="ph-fill ph-star"></i>
-                            <span class="score-value" id="currentScoreDisplay">0.0</span>
+                        <div class="chart-container"><canvas id="cryptoChart"></canvas></div>
+                    </div>
+
+                    <!-- Ô NHỎ MỚI: MỤC TIÊU TRƯỚC MẮT -->
+                    <div class="next-goal-box">
+                        <div class="ng-left">
+                            <h3>Mục tiêu trước mắt</h3>
+                            <p><i class="ph-fill ph-star"></i> Lên mốc <span id="nextGoalStar">4.4</span>★</p>
+                        </div>
+                        <div class="ng-right">
+                            <span class="val" id="nextGoalValue">+22</span>
+                            <span class="desc">đánh giá 5★</span>
                         </div>
                     </div>
-                    <div class="chart-container"><canvas id="cryptoChart"></canvas></div>
                 </div>
 
-                <!-- CỘT PHẢI: STATS & ADMIN ONLINE -->
+                <!-- CỘT PHẢI -->
                 <div class="side-col">
                     <div class="stats-row">
                         <div class="stat-card">
@@ -247,7 +279,7 @@
                     </div>
                 </div>
 
-                <!-- KHỐI LỘ TRÌNH TĂNG SAO (DẠNG LƯỚI NHIỀU KHUNG) -->
+                <!-- KHỐI LỘ TRÌNH TĂNG SAO -->
                 <div class="card forecast-box">
                     <div class="card-header">
                         <div class="card-title">
@@ -365,16 +397,29 @@
                 });
             } else { container.innerHTML = '<p style="color:var(--text-muted);">Chưa có đánh giá.</p>'; }
 
+            // HÀM TÍNH TOÁN CHUNG
+            function calc(t) { 
+                if(t>=5) t=4.99; 
+                if(stars>=t) return 0; 
+                return Math.ceil((reviews*(t-stars))/(5-t)).toLocaleString('vi-VN'); 
+            }
+            
+            let curr = Math.round(stars * 10) / 10;
+
+            // CẬP NHẬT Ô NHỎ "MỤC TIÊU TRƯỚC MẮT" (Tăng 0.1)
+            let nextTarget = Math.min(Math.round((curr + 0.1) * 10) / 10, 5.0);
+            let nextNeeded = calc(nextTarget);
+            
+            document.getElementById('nextGoalStar').innerText = nextTarget.toFixed(1);
+            document.getElementById('nextGoalValue').innerText = "+" + nextNeeded;
+
             // Render Lộ trình (Dạng Lưới - FULL tới 5*)
             const fBox = document.getElementById('forecastBox');
             fBox.innerHTML = '';
-            function calc(t) { if(t>=5)t=4.99; if(stars>=t)return 0; return Math.ceil((reviews*(t-stars))/(5-t)).toLocaleString('vi-VN'); }
             
-            let curr = Math.round(stars * 10) / 10;
             if (curr >= 5.0) { fBox.innerHTML = '<p style="color:var(--purple); font-weight:700;">Đã đạt 5.0★</p>'; return; }
 
             let html = '';
-            // Tính số bước cần để lên 5.0
             let steps = Math.round((5.0 - curr) * 10);
             if (steps < 1) steps = 1;
 
@@ -383,7 +428,6 @@
                 if (target > 5.0) target = 5.0;
                 let needed = calc(target);
                 
-                // Đổi màu theo độ khó
                 let color = target >= 4.9 ? 'var(--pink)' : (target >= 4.6 ? 'var(--purple)' : 'var(--cyan)');
 
                 if (needed > 0) {
@@ -395,7 +439,7 @@
                         </div>
                     `;
                 }
-                if (target === 5.0) break; // Dừng khi chạm 5.0
+                if (target === 5.0) break;
             }
             fBox.innerHTML = html;
         }
@@ -403,16 +447,13 @@
         // 5. LOAD DATA & HEARTBEAT
         async function loadData() {
             try {
-                // Gửi heartbeat báo online
                 fetch('/api/heartbeat', { method: 'POST', body: JSON.stringify({ username: currentUser }) });
 
-                // Lấy data đánh giá
                 const res = await fetch('/api/data');
                 const data = await res.json();
                 document.getElementById('updateTime').innerText = new Date().toLocaleTimeString('vi-VN');
                 if (data && data.rating) updateUI(parseFloat(data.rating), parseInt(data.totalReviews), data.reviewsList);
 
-                // Lấy danh sách admin online
                 const resAdmin = await fetch('/api/online-admins');
                 const admins = await resAdmin.json();
                 const adminList = document.getElementById('adminOnlineList');
@@ -450,7 +491,6 @@
             }
         }
 
-        // Chạy lần đầu và sau đó cứ 30s cập nhật 1 lần
         window.onload = () => {
             loadData();
             setInterval(loadData, 30000); 
