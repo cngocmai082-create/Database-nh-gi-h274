@@ -12,23 +12,22 @@ export default {
 
     const isLoggedIn = getCookie('admin_token') === 'logged_in';
 
-    // Danh sách tài khoản
-    const ACCOUNTS = {
-      "dark": "clone123",
-      "huynhhien": "hien123",
-      "xuannhi": "nhi123",
-      "kimty": "ty123",
-      "phuongvy": "vy123",
-      "mitchi": "chi123",
-      "useradmin274": "user274"
-    };
-
     // ==========================================
-    // 1. XỬ LÝ ĐĂNG NHẬP (Tạo Session Cookie)
+    // 1. XỬ LÝ ĐĂNG NHẬP
     // ==========================================
     if (url.pathname === '/api/login' && request.method === 'POST') {
       try {
         const body = await request.json();
+        const ACCOUNTS = {
+          "dark": "clone123",
+          "huynhhien": "hien123",
+          "xuannhi": "nhi123",
+          "kimty": "ty123",
+          "phuongvy": "vy123",
+          "mitchi": "chi123",
+          "useradmin274": "user274"
+        };
+
         const username = body.username ? body.username.toLowerCase() : "";
         const password = body.password;
 
@@ -36,8 +35,8 @@ export default {
           return new Response(JSON.stringify({ success: true }), {
             headers: { 
               'Content-Type': 'application/json',
-              // Cookie không có Max-Age => Tự xóa khi đóng trình duyệt
-              'Set-Cookie': 'admin_token=logged_in; Path=/; HttpOnly; SameSite=Strict' 
+              // Không có Max-Age => Tắt trình duyệt là tự xóa Cookie
+              'Set-Cookie': 'admin_token=logged_in; Path=/; HttpOnly' 
             }
           });
         }
@@ -48,7 +47,23 @@ export default {
     }
 
     // ==========================================
-    // 2. API LẤY & LƯU DATA
+    // 2. ĐIỀU HƯỚNG TRANG /admin
+    // ==========================================
+    if (url.pathname === '/admin' || url.pathname === '/admin/') {
+      
+      if (!isLoggedIn) {
+        // Chưa đăng nhập -> Ép trả về file login.html
+        const loginUrl = new URL('/login.html', request.url);
+        return env.ASSETS.fetch(new Request(loginUrl, request));
+      }
+      
+      // Đã đăng nhập -> Ép trả về file admin.html
+      const adminUrl = new URL('/admin.html', request.url);
+      return env.ASSETS.fetch(new Request(adminUrl, request));
+    }
+
+    // ==========================================
+    // 3. API LẤY & LƯU DATA
     // ==========================================
     if (url.pathname.startsWith('/api/') && url.pathname !== '/api/login') {
       if (!isLoggedIn) return new Response(JSON.stringify({ error: "Chưa đăng nhập" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
@@ -71,35 +86,15 @@ export default {
     }
 
     // ==========================================
-    // 3. CHẶN TRUY CẬP FILE HTML TRỰC TIẾP
+    // 4. BẢO MẬT: CHẶN GÕ TRỰC TIẾP FILE HTML
     // ==========================================
     if (url.pathname === '/admin.html' || url.pathname === '/login.html') {
         return new Response("Không tìm thấy trang (404)", { status: 404 });
     }
 
     // ==========================================
-    // 4. ĐIỀU HƯỚNG TRANG /admin (ĐÃ SỬA LỖI CRASH)
+    // 5. TRANG CHỦ VÀ CÁC FILE KHÁC
     // ==========================================
-    if (url.pathname === '/admin' || url.pathname === '/admin/') {
-      
-      if (!isLoggedIn) {
-        const loginUrl = new URL('/login.html', request.url);
-        // Sửa lại: Chỉ truyền 1 tham số Request vào fetch
-        return env.ASSETS.fetch(new Request(loginUrl.toString(), request));
-      }
-      
-      const adminUrl = new URL('/admin.html', request.url);
-      // Sửa lại: Chỉ truyền 1 tham số Request vào fetch
-      return env.ASSETS.fetch(new Request(adminUrl.toString(), request));
-    }
-
-    // ==========================================
-    // 5. TRANG CHỦ
-    // ==========================================
-    if (url.pathname === '/' || url.pathname === '') {
-        return env.ASSETS.fetch(new Request(new URL('/index.html', request.url), request));
-    }
-
     return env.ASSETS.fetch(request);
   },
 };
