@@ -12,22 +12,23 @@ export default {
 
     const isLoggedIn = getCookie('admin_token') === 'logged_in';
 
+    // Danh sách tài khoản
+    const ACCOUNTS = {
+      "dark": "clone123",
+      "huynhhien": "hien123",
+      "xuannhi": "nhi123",
+      "kimty": "ty123",
+      "phuongvy": "vy123",
+      "mitchi": "chi123",
+      "useradmin274": "user274"
+    };
+
     // ==========================================
     // 1. API ĐĂNG NHẬP
     // ==========================================
     if (url.pathname === '/api/login' && request.method === 'POST') {
       try {
         const body = await request.json();
-        const ACCOUNTS = {
-          "dark": "clone123",
-          "huynhhien": "hien123",
-          "xuannhi": "nhi123",
-          "kimty": "ty123",
-          "phuongvy": "vy123",
-          "mitchi": "chi123",
-          "useradmin274": "user274"
-        };
-
         const username = body.username ? body.username.toLowerCase() : "";
         const password = body.password;
 
@@ -35,7 +36,6 @@ export default {
           return new Response(JSON.stringify({ success: true }), {
             headers: { 
               'Content-Type': 'application/json',
-              // Tạo Cookie không có thời hạn (tắt trình duyệt là mất)
               'Set-Cookie': 'admin_token=logged_in; Path=/; HttpOnly; SameSite=Strict' 
             }
           });
@@ -47,51 +47,53 @@ export default {
     }
 
     // ==========================================
-    // 2. XỬ LÝ ĐƯỜNG DẪN /admin (LUÔN HIỆN LOGIN)
+    // 2. API CÀO DỮ LIỆU GOOGLE MAPS (KHÔNG CẦN API KEY)
     // ==========================================
-    if (url.pathname === '/admin' || url.pathname === '/admin/') {
-      // Luôn trả về file login.html, xóa mọi cookie cũ (nếu có) để ép đăng nhập lại
-      const loginUrl = new URL('/login.html', request.url);
-      const response = await env.ASSETS.fetch(new Request(loginUrl.toString(), request));
-      
-      const newResponse = new Response(response.body, response);
-      newResponse.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
-      // Xóa cookie cũ để đảm bảo không bị auto-login
-      newResponse.headers.append('Set-Cookie', 'admin_token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;'); 
-      
-      return newResponse;
-    }
+    if (url.pathname === '/api/google-maps-data' && request.method === 'GET') {
+      if (!isLoggedIn) return new Response("Chưa đăng nhập", { status: 403 });
 
-    // ==========================================
-    // 3. XỬ LÝ ĐƯỜNG DẪN /dashboard (TRANG QUẢN TRỊ THẬT)
-    // ==========================================
-    if (url.pathname === '/dashboard') {
-      // Nếu chưa đăng nhập -> Đá về trang login
-      if (!isLoggedIn) {
-        return Response.redirect(new URL('/admin', request.url).toString(), 302);
+      const mapsUrl = 'https://maps.app.goo.gl/umDgyJ8wbVGEaVPQ6';
+      
+      try {
+        // Dùng Jina AI Proxy để đọc nội dung trang Google Maps
+        const proxyUrl = `https://r.jina.ai/${mapsUrl}`;
+        const res = await fetch(proxyUrl);
+        const text = await res.text();
+
+        // Bắt số sao (VD: 4.3) và số lượng đánh giá (VD: 127)
+        // Dùng Regex để tìm trong đoạn text trả về
+        const ratingMatch = text.match(/([0-9.]+)\s*stars?/i) || text.match(/Rating:\s*([0-9.]+)/i);
+        const reviewMatch = text.match(/([0-9,]+)\s*reviews?/i) || text.match(/Reviews:\s*([0-9,]+)/i);
+
+        let rating = 4.3; // Số liệu mặc định nếu cào lỗi
+        let totalReviews = 127;
+
+        if (ratingMatch) rating = parseFloat(ratingMatch[1]);
+        if (reviewMatch) totalReviews = parseInt(reviewMatch[1].replace(/,/g, ''));
+
+        return new Response(JSON.stringify({
+          success: true,
+          name: "Hồng Trà Ngô Gia H274",
+          rating: rating,
+          totalReviews: totalReviews
+        }), { headers: { 'Content-Type': 'application/json' } });
+
+      } catch (error) {
+        // Trả về số liệu mặc định nếu bị Google chặn
+        return new Response(JSON.stringify({
+          success: false,
+          name: "Hồng Trà Ngô Gia H274",
+          rating: 4.3,
+          totalReviews: 127,
+          error: "Không thể cào dữ liệu, đang dùng số liệu mặc định."
+        }), { headers: { 'Content-Type': 'application/json' } });
       }
-      
-      // Nếu đã đăng nhập -> Hiển thị trang admin.html
-      const adminUrl = new URL('/admin.html', request.url);
-      const response = await env.ASSETS.fetch(new Request(adminUrl.toString(), request));
-      
-      const newResponse = new Response(response.body, response);
-      newResponse.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
-      
-      return newResponse;
     }
 
     // ==========================================
-    // 4. CHẶN FILE HTML TRỰC TIẾP
+    // 3. API LẤY & LƯU DATA (D1 Database)
     // ==========================================
-    if (url.pathname === '/admin.html' || url.pathname === '/login.html') {
-        return new Response("Không tìm thấy trang (404)", { status: 404 });
-    }
-
-    // ==========================================
-    // 5. API LẤY & LƯU DATA
-    // ==========================================
-    if (url.pathname.startsWith('/api/') && url.pathname !== '/api/login') {
+    if (url.pathname.startsWith('/api/') && url.pathname !== '/api/login' && url.pathname !== '/api/google-maps-data') {
       if (!isLoggedIn) return new Response(JSON.stringify({ error: "Chưa đăng nhập" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
 
       if (url.pathname === '/api/data' && request.method === 'GET') {
@@ -112,12 +114,32 @@ export default {
     }
 
     // ==========================================
-    // 6. TRANG CHỦ
+    // 4. CHẶN TRUY CẬP FILE HTML TRỰC TIẾP
     // ==========================================
-    if (url.pathname === '/' || url.pathname === '') {
-        return env.ASSETS.fetch(new Request(new URL('/index.html', request.url), request));
+    if (url.pathname === '/admin.html' || url.pathname === '/login.html') {
+        return new Response("Không tìm thấy trang (404)", { status: 404 });
     }
 
+    // ==========================================
+    // 5. ĐIỀU HƯỚNG TRANG /admin VÀ /dashboard
+    // ==========================================
+    if (url.pathname === '/admin' || url.pathname === '/admin/') {
+      if (!isLoggedIn) {
+        return env.ASSETS.fetch(new Request(new URL('/login.html', request.url), request));
+      }
+      return env.ASSETS.fetch(new Request(new URL('/dashboard', request.url), request)); // Đá sang dashboard
+    }
+
+    if (url.pathname === '/dashboard') {
+      if (!isLoggedIn) {
+        return Response.redirect(new URL('/admin', request.url).toString(), 302);
+      }
+      return env.ASSETS.fetch(new Request(new URL('/admin.html', request.url), request));
+    }
+
+    // ==========================================
+    // 6. TRANG CHỦ (INDEX.HTML)
+    // ==========================================
     return env.ASSETS.fetch(request);
   },
 };
