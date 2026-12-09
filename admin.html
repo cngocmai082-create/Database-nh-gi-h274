@@ -104,7 +104,7 @@
             <div class="card">
                 <div class="card-header">
                     <h2>Mục Tiêu Tăng Sao</h2>
-                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">Dữ liệu đồng bộ từ Database D1 (Code Auto)</p>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">Dữ liệu tự động từ Google Maps (SerpApi)</p>
                 </div>
                 <div class="gmap-dashboard">
                     <div class="stat-box"><span>Số Sao Hiện Tại</span><strong id="gmStars">Đang tải...</strong></div>
@@ -140,11 +140,10 @@
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { min: 0, max: 5, display: false } } }
         });
 
-        // Công thức tính số đánh giá cần thêm (Đã sửa lỗi chia cho 0)
         function calcNeededReviews(currentRating, currentCount, targetRating) {
             const cRating = parseFloat(currentRating.toFixed(1));
             let tRating = parseFloat(targetRating.toFixed(1));
-            if (tRating >= 5.0) tRating = 4.99; // Chặn lỗi vô cực
+            if (tRating >= 5.0) tRating = 4.99;
             if (cRating >= tRating) return 0;
             return Math.ceil((currentCount * (tRating - cRating)) / (5 - tRating));
         }
@@ -157,17 +156,13 @@
 
         async function loadData() {
             try {
-                // GỌI API LẤY DỮ LIỆU TỪ D1 (Do code Auto của anh bắn lên)
-                const res = await fetch('/api/data');
-                if (!res.ok) throw new Error('Chưa có dữ liệu trong Database D1');
+                const res = await fetch('/api/google-maps-data');
                 const data = await res.json();
                 
-                if (!data || Object.keys(data).length === 0) {
-                    throw new Error('Database D1 đang trống. Hãy chạy code Auto để bắn dữ liệu lên.');
-                }
+                if (!res.ok || !data.success) throw new Error(data.error || 'Lỗi lấy dữ liệu');
 
-                const currentRating = parseFloat(data.rating || 0);
-                const currentCount = parseInt(data.totalReviews || 0);
+                const currentRating = parseFloat(data.rating.toFixed(1));
+                const currentCount = parseInt(data.totalReviews);
 
                 document.getElementById('gmStars').innerText = currentRating.toFixed(1) + ' ★';
                 document.getElementById('gmTotalReviews').innerText = currentCount.toLocaleString('vi-VN');
@@ -181,14 +176,13 @@
                 html += createForecastCard(`Mốc 5.0★`, 5.0, currentRating, currentCount);
                 forecastBox.innerHTML = html;
 
-                // Render lịch sử đánh giá
                 renderReviews(data.reviewsList || []);
 
             } catch (error) {
-                document.getElementById('gmStars').innerText = "--";
-                document.getElementById('gmTotalReviews').innerText = "--";
+                document.getElementById('gmStars').innerText = "Lỗi";
+                document.getElementById('gmTotalReviews').innerText = "Lỗi";
                 document.getElementById('forecastBox').innerHTML = `<p style="color: red; grid-column: span 2; text-align: center; font-weight: bold;">${error.message}</p>`;
-                document.getElementById('reviewsContainer').innerHTML = `<p style="color: red; text-align: center;">Chưa có dữ liệu đánh giá trong D1.</p>`;
+                document.getElementById('reviewsContainer').innerHTML = `<p style="color: red; text-align: center;">Không có dữ liệu.</p>`;
             }
         }
 
@@ -214,7 +208,8 @@
                 const starString = '★'.repeat(review.stars) + '☆'.repeat(5 - review.stars);
                 const firstLetter = review.name ? review.name.charAt(0).toUpperCase() : '?';
 
-                let dayKey = 'T7'; // Mặc định
+                // Phân loại ngày cho biểu đồ tuần (Dựa vào text thời gian của SerpApi)
+                let dayKey = 'T7'; 
                 if (review.time) {
                     if (review.time.includes('Hôm qua')) dayKey = 'T6';
                     if (review.time.includes('Thứ 2')) dayKey = 'T2';
@@ -244,7 +239,6 @@
             document.getElementById('countGood').innerText = countGood;
             document.getElementById('countBad').innerText = countBad;
 
-            // Vẽ biểu đồ tuần
             let weekHtml = '';
             let maxVal = 1;
             for (let k in weekData) { maxVal = Math.max(maxVal, weekData[k].g, weekData[k].b); }
