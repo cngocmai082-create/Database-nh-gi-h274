@@ -23,6 +23,7 @@
         .main { flex: 1; display: flex; flex-direction: column; overflow-y: auto; background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%); }
         .topbar { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(12px); padding: 20px 40px; border-bottom: 1px solid rgba(255, 255, 255, 0.5); display: flex; justify-content: space-between; align-items: center; }
         .avatar { width: 42px; height: 42px; background: var(--primary-gradient); color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.2rem; }
+        
         .content { padding: 30px 40px; max-width: 1200px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 25px;}
         .card { background: white; border-radius: 24px; padding: 25px; box-shadow: var(--card-shadow); border: 1px solid white; }
         .card-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; }
@@ -31,6 +32,7 @@
         .stat-box { background: #f8fafc; padding: 20px; border-radius: 16px; border: 1px solid #e2e8f0; text-align: center; }
         .stat-box span { display: block; font-size: 0.9rem; color: var(--text-muted); font-weight: 600; margin-bottom: 8px; }
         .stat-box strong { font-size: 2.2rem; color: var(--primary); }
+        .stat-box strong.warning { color: var(--warning); }
         
         .section-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 15px; color: var(--text-dark); border-left: 4px solid var(--primary); padding-left: 10px; }
         .forecast-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 30px; }
@@ -38,6 +40,8 @@
         .forecast-card .fc-title { font-size: 1rem; color: #047857; font-weight: 700; margin-bottom: 10px; }
         .forecast-card .fc-value { font-size: 2rem; font-weight: 800; color: #ef4444; display: block; margin-bottom: 5px; }
         .forecast-card .fc-desc { font-size: 0.85rem; color: var(--text-muted); }
+        .forecast-card.done { background: #f0fdf4; border-color: #86efac; }
+        .forecast-card.done .fc-value { color: #10b981; font-size: 1.5rem; }
 
         .weekly-summary { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-bottom: 25px; padding-bottom: 20px; border-bottom: 1px dashed #e2e8f0; }
         .day-column { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -67,7 +71,7 @@
 
         .chart-container { position: relative; height: 320px; width: 100%; }
         .price-display { font-size: 2rem; font-weight: 700; color: #10b981; display: flex; align-items: center; gap: 10px; }
-        
+
         @media (max-width: 768px) {
             body { flex-direction: column; }
             .sidebar { width: 100%; flex-direction: row; justify-content: space-between; padding: 10px 20px; }
@@ -104,7 +108,9 @@
                     <div class="stat-box"><span>Tổng Số Đánh Giá</span><strong class="warning" id="gmTotalReviews">Đang tải...</strong></div>
                 </div>
                 <div class="section-title">Kế hoạch tăng sao chi tiết</div>
-                <div class="forecast-grid" id="forecastBox"></div>
+                <div class="forecast-grid" id="forecastBox">
+                    <p style="text-align: center; color: var(--primary); grid-column: span 2;">Đang phân tích dữ liệu...</p>
+                </div>
             </div>
 
             <div class="card">
@@ -114,7 +120,9 @@
                     <div class="badge-summary badge-good">👍 Tốt: <span id="countGood">0</span></div>
                     <div class="badge-summary badge-bad">👎 Xấu: <span id="countBad">0</span></div>
                 </div>
-                <div class="review-list" id="reviewsContainer"><p style="text-align: center; color: var(--text-muted);">Đang tải đánh giá...</p></div>
+                <div class="review-list" id="reviewsContainer">
+                    <p style="text-align: center; color: var(--text-muted);">Đang tải...</p>
+                </div>
             </div>
         </div>
     </main>
@@ -129,13 +137,12 @@
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { min: 0, max: 5, display: false } } }
         });
 
-        // FIX LỖI VÔ CỰC TẠI ĐÂY
+        // --- FIX LỖI VÔ CỰC ---
         function calcNeededReviews(currentRating, currentCount, targetRating) {
             const cRating = parseFloat(currentRating.toFixed(1));
             let tRating = parseFloat(targetRating.toFixed(1));
             
-            // Nếu mục tiêu là 5.0, ta không thể đạt tuyệt đối 5.0 nếu có đánh giá < 5. 
-            // Dùng 4.99 để tính toán, tránh lỗi chia cho 0
+            // Nếu mục tiêu >= 5.0, dùng 4.99 để tránh lỗi chia cho 0
             if (tRating >= 5.0) tRating = 4.99;
             
             if (cRating >= tRating) return 0;
@@ -144,16 +151,22 @@
 
         function createForecastCard(title, targetStar, currentRating, currentCount) {
             const needed = calcNeededReviews(currentRating, currentCount, targetStar);
-            if (needed === 0) return `<div class="forecast-card" style="background:#f0fdf4; border-color:#86efac;"><div class="fc-title">${title}</div><span class="fc-value" style="color:#10b981; font-size:1.5rem;">Đã đạt 🎉</span></div>`;
+            if (needed === 0) {
+                return `<div class="forecast-card done"><div class="fc-title">${title}</div><span class="fc-value">Đã đạt! 🎉</span><div class="fc-desc">Mốc ${targetStar.toFixed(1)}★</div></div>`;
+            }
             return `<div class="forecast-card"><div class="fc-title">${title}</div><span class="fc-value">+${needed.toLocaleString('vi-VN')}</span><div class="fc-desc">đánh giá 5★</div></div>`;
         }
 
         async function loadData() {
             try {
+                // Gọi API cào dữ liệu
                 const res = await fetch('/api/google-maps-data');
                 const data = await res.json();
                 
-                if (!res.ok || !data.success) throw new Error(data.error || 'Không thể cào dữ liệu Google Maps (Bị chặn IP)');
+                // Nếu cào thất bại (Google chặn), hiển thị lỗi đỏ ra màn hình
+                if (!res.ok || !data.success) {
+                    throw new Error(data.error || 'Không thể lấy dữ liệu Google Maps');
+                }
 
                 const currentRating = parseFloat(data.rating.toFixed(1));
                 const currentCount = parseInt(data.totalReviews);
@@ -170,12 +183,16 @@
                 html += createForecastCard(`Mốc 5.0★`, 5.0, currentRating, currentCount);
                 forecastBox.innerHTML = html;
 
-                // Không có comment thật do cào text
-                document.getElementById('reviewsContainer').innerHTML = '<p style="text-align: center; color: var(--text-muted);">Google chặn lấy danh sách comment chi tiết. Chỉ lấy được tổng số.</p>';
+                // Jina AI không lấy được comment chi tiết
+                document.getElementById('reviewsContainer').innerHTML = '<p style="text-align: center; color: var(--text-muted);">Tính năng cào chi tiết bình luận đang bị Google chặn. Vui lòng dùng API chính thức nếu muốn xem.</p>';
+                document.getElementById('weeklySummary').innerHTML = '';
 
             } catch (error) {
-                document.getElementById('forecastBox').innerHTML = `<p style="color: red; grid-column: span 2; text-align: center;">${error.message}</p>`;
-                document.getElementById('reviewsContainer').innerHTML = `<p style="color: red; text-align: center;">Lỗi lấy dữ liệu.</p>`;
+                // Hiển thị lỗi nếu cào thất bại
+                document.getElementById('gmStars').innerText = "Lỗi";
+                document.getElementById('gmTotalReviews').innerText = "Lỗi";
+                document.getElementById('forecastBox').innerHTML = `<p style="color: red; grid-column: span 2; text-align: center; font-weight: bold;">${error.message}</p>`;
+                document.getElementById('reviewsContainer').innerHTML = `<p style="color: red; text-align: center;">Không có dữ liệu bình luận do bị Google chặn.</p>`;
             }
         }
 
