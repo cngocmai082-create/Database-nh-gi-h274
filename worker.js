@@ -26,30 +26,26 @@ export default {
       } catch (e) { return new Response(JSON.stringify({ error: "Lỗi dữ liệu" }), { status: 400 }); }
     }
 
-    // 2. API LẤY DỮ LIỆU QUA SERPAPI
+    // 2. API LẤY DỮ LIỆU QUA SERPAPI (Đã nhúng Key)
     if (url.pathname === '/api/google-maps-data' && request.method === 'GET') {
       if (!isLoggedIn) return new Response("Chưa đăng nhập", { status: 403 });
 
-      const apiKey = env.SERPAPI_KEY;
-      if (!apiKey) return new Response(JSON.stringify({ error: "Chưa cấu hình SERPAPI_KEY trên Cloudflare" }), { status: 500 });
-
+      // ĐÃ NHÚNG API KEY CỦA ANH VÀO ĐÂY
+      const apiKey = "27781832fd9609625a1e9db6a8b7a0f5a2449172d7c59ee11983ab9a482cfe97";
+      
       try {
-        // Tìm kiếm quán trên Google Maps bằng tên
-        // Nếu không ra đúng quán, anh có thể thử đổi tên này thành địa chỉ chính xác hơn
         const query = "Hồng Trà Ngô Gia H274"; 
         const serpUrl = `https://serpapi.com/search.json?engine=google_maps&q=${encodeURIComponent(query)}&api_key=${apiKey}`;
         
         const res = await fetch(serpUrl);
         const data = await res.json();
 
-        // Lấy kết quả đầu tiên
         if (!data.local_results || data.local_results.length === 0) {
-          throw new Error("Không tìm thấy quán trên Google Maps với tên này");
+          throw new Error("Không tìm thấy quán trên Google Maps (Thử đổi tên quán chính xác hơn)");
         }
 
         const place = data.local_results[0];
         
-        // Xử lý danh sách đánh giá
         let reviewsList = [];
         if (place.user_reviews) {
           reviewsList = place.user_reviews.map(r => ({
