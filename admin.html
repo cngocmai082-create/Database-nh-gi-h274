@@ -208,7 +208,6 @@
                 const starString = '★'.repeat(review.stars) + '☆'.repeat(5 - review.stars);
                 const firstLetter = review.name ? review.name.charAt(0).toUpperCase() : '?';
 
-                // Phân loại ngày cho biểu đồ tuần (Dựa vào text thời gian của SerpApi)
                 let dayKey = 'T7'; 
                 if (review.time) {
                     if (review.time.includes('Hôm qua')) dayKey = 'T6';
