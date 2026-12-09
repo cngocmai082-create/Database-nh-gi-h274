@@ -565,9 +565,12 @@ body.lock #track{overflow-x:hidden}
 const CONFIG = {
   mapsUrl:     'https://www.google.com/maps/search/?api=1&query=Hồng+Trà+Ngô+Gia+H274', 
   zaloShop:    'https://zalo.me/0000000000',
-  endpoint:    '',
-  botToken:    '',
-  adminChatId: '',
+  
+  // CẤU HÌNH ZALO BOT & WORKER
+  botToken:    '1327408176438242114:PzhoRWZddrsiKKwiKIPopgByaHAQfDTGVrnyXvfQblVzAYixIimSNniokhfiEGao',
+  adminChatId: 'ĐIỀN_ID_NHÓM_ZALO_VÀO_ĐÂY', // Bạn nhớ lấy ID nhóm Zalo điền vào đây
+  workerUrl:   'https://hongtrangolah274vip.cngocmai082.workers.dev', // Link Worker của bạn
+  
   audioUrl:    ''
 };
 
@@ -788,7 +791,7 @@ document.getElementById('btnSubmit').addEventListener('click', async () => {
 
   const btn = document.getElementById('btnSubmit');
   btn.disabled = true;
-  btn.innerHTML = '<span>Đang xử lý...</span><span>⏳</span>';
+  btn.innerHTML = '<span>Đang tải ảnh &amp; xử lý...</span><span>⏳</span>';
 
   // TẠO MÃ ĐƠN TỰ ĐỘNG (Lưu vào localStorage để tăng dần)
   let seq = parseInt(localStorage.getItem('htng_order_seq') || '0') + 1;
@@ -803,46 +806,74 @@ document.getElementById('btnSubmit').addEventListener('click', async () => {
 });
 
 async function sendData() {
-  const payload = {
-    orderCode: state.orderCode,
-    nameOrPhone: state.nameOrPhone,
-    prize: state.prize ? state.prize.name : '',
-    timestamp: new Date().toISOString(),
-    userAgent: navigator.userAgent
-  };
-  try {
-    const list = JSON.parse(localStorage.getItem('htng_submissions') || '[]');
-    list.push({ ...payload, hasShot: !!state.shotDataUrl });
-    localStorage.setItem('htng_submissions', JSON.stringify(list.slice(-50)));
-  } catch (e) {}
+  let imageUrl = "";
 
-  if (CONFIG.endpoint) {
-    const fd = new FormData();
-    fd.append('orderCode', state.orderCode);
-    fd.append('nameOrPhone', state.nameOrPhone);
-    fd.append('prize', payload.prize);
-    fd.append('timestamp', payload.timestamp);
-    if (state.shotFile) fd.append('screenshot', state.shotFile);
-    try { await fetch(CONFIG.endpoint, { method: 'POST', body: fd }); return; }
-    catch (e) { console.warn('endpoint fail', e); }
-  }
-  if (CONFIG.botToken && CONFIG.adminChatId) {
-    const text = [
-      '🎄 ĐÁNH GIÁ MỚI – Hồng Trà Ngô Gia H274',
-      '📦 Mã đơn: ' + state.orderCode,
-      '👤 Tên/SĐT: ' + state.nameOrPhone,
-      '🎁 Quà: ' + payload.prize,
-      '🕒 ' + new Date().toLocaleString('vi-VN'),
-      '📸 Ảnh: ' + (state.shotDataUrl ? 'đã upload' : 'chưa có')
-    ].join('\n');
+  // 1. Upload ảnh lên server miễn phí (tmpfiles) để lấy link public cho Zalo Bot
+  if (state.shotFile) {
+    const formData = new FormData();
+    formData.append("file", state.shotFile);
     try {
-      await fetch(`https://bot-api.zaloplatforms.com/bot${CONFIG.botToken}/sendMessage`, {
+      const res = await fetch("https://tmpfiles.org/api/v1/upload", { method: "POST", body: formData });
+      const data = await res.json();
+      if (data.status === "success") {
+        // Chuyển link xem thành link tải trực tiếp
+        imageUrl = data.data.url.replace("tmpfiles.org/", "tmpfiles.org/dl/");
+      }
+    } catch (e) { console.log("Lỗi up ảnh:", e); }
+  }
+
+  // 2. Gửi thông tin về Cloudflare Worker để lưu vào file JSON trên Github
+  try {
+    await fetch(`${CONFIG.workerUrl}/api/save`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        orderCode: state.orderCode,
+        nameOrPhone: state.nameOrPhone,
+        prize: state.prize ? state.prize.name : '',
+        imageUrl: imageUrl,
+        timestamp: new Date().toISOString()
+      })
+    });
+  } catch (e) { console.log('Lỗi lưu Worker:', e); }
+
+  // 3. Gửi tin nhắn & ảnh về Nhóm Zalo qua Bot
+  if (CONFIG.botToken && CONFIG.adminChatId !== 'ĐIỀN_ID_NHÓM_ZALO_VÀO_ĐÂY') {
+    const textMsg = 
+      `🔔 KHÁCH HÀNG MỚI ĐÁNH GIÁ\n` +
+      `📦 Mã đơn: ${state.orderCode}\n` +
+      `👤 Tên/SĐT: ${state.nameOrPhone}\n` +
+      `🎁 Phần quà: ${state.prize.name}\n` +
+      `🕒 Thời gian: ${new Date().toLocaleString('vi-VN')}\n` +
+      `📸 Hình ảnh: Đính kèm bên dưới 👇`;
+
+    // Gửi Text
+    await fetch(`https://bot-api.zaloplatforms.com/bot${CONFIG.botToken}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: CONFIG.adminChatId, text: textMsg })
+    }).catch(e => console.log('Lỗi gửi Zalo Text:', e));
+
+    // Gửi Ảnh (nếu có link)
+    if (imageUrl) {
+      await fetch(`https://bot-api.zaloplatforms.com/bot${CONFIG.botToken}/sendPhoto`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: CONFIG.adminChatId, text })
-      });
-    } catch (e) { console.warn('bot fail', e); }
+        body: JSON.stringify({ 
+            chat_id: CONFIG.adminChatId, 
+            photo: imageUrl, 
+            caption: `📸 Ảnh đánh giá mã đơn: ${state.orderCode}` 
+        })
+      }).catch(e => console.log('Lỗi gửi Zalo Ảnh:', e));
+    }
   }
+
+  // 4. Lưu LocalStorage dự phòng cho tính năng Tra cứu
+  try {
+    const list = JSON.parse(localStorage.getItem('htng_submissions') || '[]');
+    list.push({ orderCode: state.orderCode, nameOrPhone: state.nameOrPhone, prize: state.prize.name, imageUrl: imageUrl });
+    localStorage.setItem('htng_submissions', JSON.stringify(list.slice(-50)));
+  } catch (e) {}
 }
 
 /* ===== HỘP QUÀ & HIỂN THỊ MÃ ĐƠN ===== */
