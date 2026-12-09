@@ -2,7 +2,9 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     
-    // Hàm đọc Cookie
+    // ==========================================
+    // HÀM ĐỌC COOKIE
+    // ==========================================
     const getCookie = (name) => {
       const cookieString = request.headers.get('Cookie');
       if (!cookieString) return null;
@@ -60,12 +62,11 @@ export default {
         const res = await fetch(proxyUrl);
         const text = await res.text();
 
-        // Bắt số sao (VD: 4.3) và số lượng đánh giá (VD: 127)
-        // Dùng Regex để tìm trong đoạn text trả về
+        // Bắt số sao và số lượng đánh giá
         const ratingMatch = text.match(/([0-9.]+)\s*stars?/i) || text.match(/Rating:\s*([0-9.]+)/i);
         const reviewMatch = text.match(/([0-9,]+)\s*reviews?/i) || text.match(/Reviews:\s*([0-9,]+)/i);
 
-        let rating = 4.3; // Số liệu mặc định nếu cào lỗi
+        let rating = 4.3; // Số liệu mặc định dự phòng
         let totalReviews = 127;
 
         if (ratingMatch) rating = parseFloat(ratingMatch[1]);
@@ -79,7 +80,6 @@ export default {
         }), { headers: { 'Content-Type': 'application/json' } });
 
       } catch (error) {
-        // Trả về số liệu mặc định nếu bị Google chặn
         return new Response(JSON.stringify({
           success: false,
           name: "Hồng Trà Ngô Gia H274",
@@ -125,24 +125,39 @@ export default {
     // ==========================================
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
       if (!isLoggedIn) {
-        return env.ASSETS.fetch(new Request(new URL('/login.html', request.url), request));
+        const res = await env.ASSETS.fetch(new Request(new URL('/login.html', request.url), request));
+        const newRes = new Response(res.body, res);
+        newRes.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+        return newRes;
       }
-      return env.ASSETS.fetch(new Request(new URL('/dashboard', request.url), request)); // Đá sang dashboard
+      // Nếu đã đăng nhập thì đá sang dashboard
+      return Response.redirect(new URL('/dashboard', request.url).toString(), 302);
     }
 
     if (url.pathname === '/dashboard') {
       if (!isLoggedIn) {
+        // Nếu chưa đăng nhập thì đá về admin để login
         return Response.redirect(new URL('/admin', request.url).toString(), 302);
       }
-      return env.ASSETS.fetch(new Request(new URL('/admin.html', request.url), request));
+      const res = await env.ASSETS.fetch(new Request(new URL('/admin.html', request.url), request));
+      const newRes = new Response(res.body, res);
+      newRes.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+      return newRes;
     }
 
-        // ==========================================
-    // 6. TRANG CHỦ (INDEX.HTML) VÀ CÁC FILE TĨNH KHÁC
+    // ==========================================
+    // 6. TRANG CHỦ (ĐÃ FIX LỖI 404)
     // ==========================================
     if (url.pathname === '/' || url.pathname === '') {
-        return env.ASSETS.fetch(new Request(new URL('/index.html', request.url), request));
+        const res = await env.ASSETS.fetch(new Request(new URL('/index.html', request.url), request));
+        const newRes = new Response(res.body, res);
+        newRes.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+        return newRes;
     }
 
+    // ==========================================
+    // 7. CÁC FILE TĨNH KHÁC (CSS, JS, ẢNH...)
+    // ==========================================
     return env.ASSETS.fetch(request);
-}
+  },
+};
