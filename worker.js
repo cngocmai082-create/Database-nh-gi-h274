@@ -13,24 +13,33 @@ export default {
     const isLoggedIn = getCookie('admin_token') === 'logged_in';
 
     // ==========================================
-    // 1. XỬ LÝ ĐĂNG NHẬP (Đã sửa theo biến admin274)
+    // 1. XỬ LÝ ĐĂNG NHẬP (Tự động nhận diện hàng loạt tài khoản)
     // ==========================================
     if (url.pathname === '/api/login' && request.method === 'POST') {
       try {
         const body = await request.json();
-        
-        // Tài khoản cố định là admin274, mật khẩu lấy từ biến môi trường admin274
-        const expectedUser = "admin274";
-        const expectedPass = env.admin274; 
+        const username = body.username;
+        const password = body.password;
 
-        if (body.username === expectedUser && body.password === expectedPass) {
+        // Chuyển tên đăng nhập về chữ thường (để khớp với tên biến trên Cloudflare)
+        const usernameKey = username.toLowerCase();
+
+        // Kiểm tra xem có biến môi trường nào tên giống username không
+        // (Phải kiểm tra typeof là string để tránh bị lỗi nếu user nhập "DB" hay "ASSETS")
+        if (env[usernameKey] && typeof env[usernameKey] === 'string' && env[usernameKey] === password) {
+          
+          // Tạo cookie lưu tên user (để sau này biết ai đang đăng nhập)
+          // Dùng encodeURIComponent để tránh lỗi ký tự đặc biệt
+          const cookieValue = encodeURIComponent(usernameKey); 
+
           return new Response(JSON.stringify({ success: true }), {
             headers: { 
               'Content-Type': 'application/json',
-              'Set-Cookie': 'admin_token=logged_in; Path=/; HttpOnly; Max-Age=86400' 
+              'Set-Cookie': `admin_token=logged_in; Path=/; HttpOnly; Max-Age=86400`
             }
           });
         }
+        
         return new Response(JSON.stringify({ error: "Sai tài khoản hoặc mật khẩu!" }), { status: 401, headers: { 'Content-Type': 'application/json' } });
       } catch (e) {
         return new Response(JSON.stringify({ error: "Lỗi dữ liệu" }), { status: 400 });
