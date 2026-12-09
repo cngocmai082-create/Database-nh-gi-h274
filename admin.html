@@ -5,10 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bảng Điều Khiển | Web Admin Đánh Giá H274</title>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Thư viện vẽ biểu đồ -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
     <style>
         :root {
             --primary: #6366f1;
@@ -19,25 +16,11 @@
             --danger: #ef4444;
             --text-dark: #0f172a;
             --text-muted: #64748b;
-            --glass-bg: rgba(255, 255, 255, 0.72);
-            --glass-card: rgba(255, 255, 255, 0.86);
+            --glass-card: rgba(255, 255, 255, 0.88);
             --border-light: rgba(255, 255, 255, 0.95);
         }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-        }
-
-        /* Font chuyên dụng cho chữ số để chạy số không bị giật khung */
-        .num-font {
-            font-family: 'JetBrains Mono', monospace;
-            font-variant-numeric: tabular-nums;
-            letter-spacing: -0.04em;
-        }
-
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .num-font { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
         body {
             min-height: 100vh;
             background: radial-gradient(circle at 15% 15%, #e0e7ff 0%, transparent 45%),
@@ -48,562 +31,130 @@
             overflow-x: hidden;
             position: relative;
         }
-
-        /* Canvas lá rơi mượt phía sau */
-        #leafCanvas {
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: 0;
-        }
-
-        /* --- FLOATING PILL NAVBAR (BỎ SIDEBAR CỨNG NHẮC) --- */
-        .nav-wrapper {
-            position: sticky;
-            top: 16px;
-            z-index: 50;
-            padding: 0 24px;
-            max-width: 1280px;
-            margin: 0 auto;
-        }
-
+        #leafCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+        .nav-wrapper { position: sticky; top: 16px; z-index: 50; padding: 0 24px; max-width: 1280px; margin: 0 auto; }
         .floating-nav {
-            background: rgba(255, 255, 255, 0.78);
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
-            border: 1px solid var(--border-light);
-            border-radius: 99px;
-            padding: 10px 18px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            box-shadow: 
-                0 15px 35px -10px rgba(79, 70, 229, 0.12),
-                0 0 0 1px rgba(99, 102, 241, 0.08);
+            background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--border-light); border-radius: 99px; padding: 10px 18px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 15px 35px -10px rgba(79, 70, 229, 0.12), 0 0 0 1px rgba(99, 102, 241, 0.08);
         }
-
-        .brand-pill {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding-left: 6px;
-        }
-
+        .brand-pill { display: flex; align-items: center; gap: 12px; padding-left: 6px; }
         .brand-orb {
-            width: 38px;
-            height: 38px;
-            border-radius: 50%;
+            width: 38px; height: 38px; border-radius: 50%;
             background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 17px;
-            box-shadow: 0 6px 16px rgba(168, 85, 247, 0.4);
-            animation: pulseGlow 3s infinite alternate;
+            display: flex; align-items: center; justify-content: center; color: white; font-size: 17px;
         }
-
-        @keyframes pulseGlow {
-            0% { box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35); }
-            100% { box-shadow: 0 6px 22px rgba(236, 72, 153, 0.55); }
-        }
-
         .brand-text {
-            font-weight: 800;
-            font-size: 1.05rem;
+            font-weight: 800; font-size: 1.05rem;
             background: linear-gradient(135deg, #0f172a 0%, #4f46e5 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
         }
-
         .nav-tabs {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            background: rgba(241, 245, 249, 0.8);
-            padding: 5px;
-            border-radius: 99px;
-            border: 1px solid rgba(226, 232, 240, 0.8);
+            display: flex; align-items: center; gap: 6px;
+            background: rgba(241, 245, 249, 0.85); padding: 5px; border-radius: 99px; border: 1px solid #e2e8f0;
         }
-
-        .nav-tab {
-            padding: 8px 18px;
-            border-radius: 99px;
-            font-size: 0.88rem;
-            font-weight: 700;
-            color: var(--text-muted);
-            cursor: pointer;
-            transition: all 0.25s ease;
-        }
-
-        .nav-tab:hover { color: var(--primary); }
-
-        .nav-tab.active {
-            background: white;
-            color: var(--primary);
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-        }
-
-        .nav-actions {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
+        .nav-tab { padding: 8px 18px; border-radius: 99px; font-size: 0.88rem; font-weight: 700; color: var(--text-muted); cursor: pointer; }
+        .nav-tab.active { background: white; color: var(--primary); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); }
+        .nav-actions { display: flex; align-items: center; gap: 10px; }
         .btn-icon-pill {
-            background: white;
-            border: 1px solid #e2e8f0;
-            color: var(--text-dark);
-            padding: 9px 15px;
-            border-radius: 99px;
-            font-size: 0.84rem;
-            font-weight: 700;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            transition: all 0.25s ease;
+            background: white; border: 1px solid #e2e8f0; color: var(--text-dark); padding: 9px 15px;
+            border-radius: 99px; font-size: 0.84rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;
         }
-        .btn-icon-pill:hover {
-            border-color: var(--primary);
-            color: var(--primary);
-            transform: translateY(-1px);
-            box-shadow: 0 6px 16px rgba(99, 102, 241, 0.12);
-        }
-
         .btn-logout-pill {
-            background: #fff1f2;
-            border: 1px solid #fecdd3;
-            color: #e11d48;
-            padding: 9px 15px;
-            border-radius: 99px;
-            font-size: 0.84rem;
-            font-weight: 700;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            transition: all 0.25s ease;
+            background: #fff1f2; border: 1px solid #fecdd3; color: #e11d48; padding: 9px 15px;
+            border-radius: 99px; font-size: 0.84rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;
         }
-        .btn-logout-pill:hover {
-            background: #e11d48;
-            color: white;
-            border-color: #e11d48;
-            box-shadow: 0 6px 16px rgba(225, 29, 72, 0.3);
-        }
-
-        /* --- MAIN WORKSPACE --- */
-        .workspace {
-            position: relative;
-            z-index: 10;
-            max-width: 1280px;
-            margin: 28px auto 50px;
-            padding: 0 24px;
-            display: flex;
-            flex-direction: column;
-            gap: 24px;
-        }
-
-        /* --- HERO SUMMARY STRIP (3 KHUNG SỐ NỔI BẬT) --- */
-        .hero-metrics {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 20px;
-        }
-
+        .workspace { position: relative; z-index: 10; max-width: 1280px; margin: 28px auto 50px; padding: 0 24px; display: flex; flex-direction: column; gap: 24px; }
+        .hero-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
         .metric-frame {
-            position: relative;
-            background: var(--glass-card);
-            backdrop-filter: blur(22px);
-            -webkit-backdrop-filter: blur(22px);
-            border-radius: 26px;
-            padding: 24px 26px;
-            border: 1px solid var(--border-light);
-            box-shadow: 0 18px 40px -15px rgba(15, 23, 42, 0.07);
-            overflow: hidden;
-            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+            position: relative; background: var(--glass-card); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+            border-radius: 26px; padding: 24px 26px; border: 1px solid var(--border-light);
+            box-shadow: 0 18px 40px -15px rgba(15, 23, 42, 0.07); overflow: hidden;
         }
-
-        .metric-frame:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 24px 48px -12px rgba(99, 102, 241, 0.16);
-        }
-
-        /* Đường viền sáng chạy trên đỉnh mỗi khung */
         .metric-frame::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 20%; right: 20%;
-            height: 3px;
-            border-radius: 0 0 6px 6px;
+            content: ''; position: absolute; top: 0; left: 20%; right: 20%; height: 3px; border-radius: 0 0 6px 6px;
             background: linear-gradient(90deg, transparent, var(--primary), var(--pink), transparent);
-            opacity: 0.8;
         }
-
-        .metric-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 14px;
-        }
-
-        .metric-label {
-            font-size: 0.86rem;
-            font-weight: 700;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-        }
-
-        .metric-tag {
-            font-size: 0.78rem;
-            font-weight: 800;
-            padding: 4px 10px;
-            border-radius: 99px;
-            background: #eef2ff;
-            color: var(--primary);
-        }
-
-        /* Chữ số siêu nét có hiệu ứng phát sáng */
+        .metric-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .metric-label { font-size: 0.86rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+        .metric-tag { font-size: 0.78rem; font-weight: 800; padding: 4px 10px; border-radius: 99px; background: #eef2ff; color: var(--primary); }
         .big-number {
-            font-size: 2.65rem;
-            font-weight: 800;
-            line-height: 1.1;
+            font-size: 2.65rem; font-weight: 800; line-height: 1.1;
             background: linear-gradient(135deg, #0f172a 10%, #4f46e5 60%, #9333ea 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 6px 14px rgba(99, 102, 241, 0.22));
-            display: inline-flex;
-            align-items: baseline;
-            gap: 6px;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            display: inline-flex; align-items: baseline; gap: 6px;
         }
-
         .big-number.gold {
             background: linear-gradient(135deg, #b45309 0%, #f59e0b 55%, #fbbf24 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 6px 14px rgba(245, 158, 11, 0.25));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
         }
-
-        .big-number .unit {
-            font-size: 1.05rem;
-            font-weight: 700;
-            -webkit-text-fill-color: var(--text-muted);
-            filter: none;
-        }
-
-        /* --- KHUNG NỘI DUNG CHÍNH (GLASS FRAMES) --- */
+        .big-number .unit { font-size: 1.05rem; font-weight: 700; -webkit-text-fill-color: var(--text-muted); }
         .glass-frame {
-            background: var(--glass-card);
-            backdrop-filter: blur(22px);
-            -webkit-backdrop-filter: blur(22px);
-            border-radius: 28px;
-            padding: 28px 30px;
-            border: 1px solid var(--border-light);
+            background: var(--glass-card); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+            border-radius: 28px; padding: 28px 30px; border: 1px solid var(--border-light);
             box-shadow: 0 20px 45px -15px rgba(15, 23, 42, 0.07);
-            position: relative;
         }
-
-        .frame-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 22px;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-
-        .frame-title {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
+        .frame-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; flex-wrap: wrap; gap: 12px; }
+        .frame-title { display: flex; align-items: center; gap: 12px; }
         .title-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 13px;
+            width: 40px; height: 40px; border-radius: 13px;
             background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(168, 85, 247, 0.12));
-            border: 1px solid rgba(99, 102, 241, 0.2);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.2rem;
+            border: 1px solid rgba(99, 102, 241, 0.2); display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
         }
-
-        .frame-title h2 {
-            font-size: 1.18rem;
-            font-weight: 800;
-            color: var(--text-dark);
-            letter-spacing: -0.3px;
-        }
-
-        .frame-title p {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-top: 2px;
-        }
-
-        .chart-box {
-            position: relative;
-            height: 310px;
-            width: 100%;
-        }
-
-        /* --- BENTO 2 CỘT DƯỚI --- */
-        .bento-split {
-            display: grid;
-            grid-template-columns: 1.05fr 0.95fr;
-            gap: 24px;
-        }
-
-        /* Thanh tiến độ dạng Neon Tube */
-        .neon-progress-card {
-            background: rgba(248, 250, 252, 0.85);
-            border: 1px solid #e2e8f0;
-            border-radius: 20px;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-
-        .progress-meta {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            margin-bottom: 12px;
-        }
-
-        .progress-meta span:first-child {
-            font-size: 0.9rem;
-            font-weight: 700;
-            color: var(--text-dark);
-        }
-
-        .progress-numbers {
-            font-size: 1.05rem;
-            font-weight: 800;
-            color: var(--primary);
-        }
-
-        .neon-track {
-            height: 16px;
-            background: #e2e8f0;
-            border-radius: 99px;
-            padding: 3px;
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.06);
-        }
-
-        .neon-fill {
-            height: 100%;
-            width: 0%;
-            border-radius: 99px;
-            background: linear-gradient(90deg, #6366f1, #a855f7, #ec4899);
-            box-shadow: 0 0 14px rgba(168, 85, 247, 0.55);
-            transition: width 1.3s cubic-bezier(0.22, 1, 0.36, 1);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .neon-fill::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent);
-            animation: slideLight 2s infinite;
-        }
-
-        @keyframes slideLight {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(100%); }
-        }
-
-        /* Bảng dự báo số liệu */
-        .forecast-panel {
-            background: linear-gradient(145deg, #ffffff 0%, #f5f3ff 100%);
-            border: 1px solid #ddd6fe;
-            border-radius: 20px;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-        }
-
-        .forecast-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 0.94rem;
-            font-weight: 600;
-        }
-
-        .badge-count {
-            font-family: 'JetBrains Mono', monospace;
-            font-weight: 800;
-            font-size: 1.15rem;
-            color: #e11d48;
-            background: #fff1f2;
-            border: 1px solid #fecdd3;
-            padding: 4px 12px;
-            border-radius: 10px;
-            box-shadow: 0 4px 10px rgba(225, 29, 72, 0.1);
-        }
-
-        .badge-count.sub {
-            font-size: 0.98rem;
-            color: var(--primary);
-            background: #eef2ff;
-            border-color: #c7d2fe;
-            box-shadow: none;
-        }
-
-        /* Danh sách Review */
-        .review-feed {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            max-height: 360px;
-            overflow-y: auto;
-            padding-right: 6px;
-        }
-
-        .review-feed::-webkit-scrollbar { width: 5px; }
-        .review-feed::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
-
-        .review-card {
-            background: rgba(255, 255, 255, 0.92);
-            border: 1px solid #e2e8f0;
-            border-radius: 18px;
-            padding: 14px 18px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            transition: all 0.25s ease;
-        }
-
-        .review-card:hover {
-            border-color: #a5b4fc;
-            transform: translateX(5px);
-            box-shadow: 0 8px 20px -6px rgba(99, 102, 241, 0.14);
-        }
-
-        .rev-user {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        .rev-avatar {
-            width: 42px;
-            height: 42px;
-            border-radius: 14px;
-            background: linear-gradient(135deg, #6366f1, #8b5cf6);
-            color: white;
-            font-weight: 800;
-            font-size: 1.05rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 10px rgba(99, 102, 241, 0.25);
-        }
-
-        .rev-name {
-            font-weight: 700;
-            font-size: 0.96rem;
-            color: var(--text-dark);
-            margin-bottom: 3px;
-        }
-
-        .rev-stars {
-            color: #f59e0b;
-            font-size: 0.9rem;
-            letter-spacing: 2px;
-            text-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
-        }
-
-        .rev-time {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.78rem;
-            font-weight: 600;
-            color: var(--text-muted);
-            background: #f1f5f9;
-            padding: 5px 10px;
-            border-radius: 8px;
-        }
-
-        /* Toast */
-        .toast-container {
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            z-index: 9999;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .toast {
-            background: rgba(15, 23, 42, 0.92);
-            backdrop-filter: blur(12px);
-            color: white;
-            padding: 14px 20px;
-            border-radius: 16px;
-            font-weight: 600;
-            font-size: 0.9rem;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
-            transform: translateY(120%);
-            opacity: 0;
-            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-
+        .frame-title h2 { font-size: 1.18rem; font-weight: 800; color: var(--text-dark); }
+        .frame-title p { font-size: 0.85rem; color: var(--text-muted); margin-top: 2px; }
+        .chart-box { position: relative; height: 310px; width: 100%; }
+        .bento-split { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 24px; }
+        .neon-progress-card { background: rgba(248, 250, 252, 0.85); border: 1px solid #e2e8f0; border-radius: 20px; padding: 20px; margin-bottom: 20px; }
+        .progress-meta { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+        .progress-meta span:first-child { font-size: 0.9rem; font-weight: 700; }
+        .progress-numbers { font-size: 1.05rem; font-weight: 800; color: var(--primary); }
+        .neon-track { height: 16px; background: #e2e8f0; border-radius: 99px; padding: 3px; }
+        .neon-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #6366f1, #a855f7, #ec4899); transition: width 1.3s ease; }
+        .forecast-panel { background: linear-gradient(145deg, #ffffff 0%, #f5f3ff 100%); border: 1px solid #ddd6fe; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+        .forecast-item { display: flex; justify-content: space-between; align-items: center; font-size: 0.94rem; font-weight: 600; }
+        .badge-count { font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 1.15rem; color: #e11d48; background: #fff1f2; border: 1px solid #fecdd3; padding: 4px 12px; border-radius: 10px; }
+        .badge-count.sub { font-size: 0.98rem; color: var(--primary); background: #eef2ff; border-color: #c7d2fe; }
+        .review-feed { display: flex; flex-direction: column; gap: 12px; max-height: 360px; overflow-y: auto; padding-right: 6px; }
+        .review-card { background: rgba(255, 255, 255, 0.92); border: 1px solid #e2e8f0; border-radius: 18px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; }
+        .rev-user { display: flex; align-items: center; gap: 14px; }
+        .rev-avatar { width: 42px; height: 42px; border-radius: 14px; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; font-weight: 800; font-size: 1.05rem; display: flex; align-items: center; justify-content: center; }
+        .rev-name { font-weight: 700; font-size: 0.96rem; margin-bottom: 3px; }
+        .rev-stars { color: #f59e0b; font-size: 0.9rem; letter-spacing: 2px; }
+        .rev-time { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); background: #f1f5f9; padding: 5px 10px; border-radius: 8px; }
+        .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: rgba(15, 23, 42, 0.92); color: white; padding: 14px 20px; border-radius: 16px; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 10px; transform: translateY(120%); opacity: 0; transition: all 0.4s ease; }
         .toast.show { transform: translateY(0); opacity: 1; }
-
-        /* Responsive */
-        @media (max-width: 1024px) {
-            .hero-metrics { grid-template-columns: 1fr; }
-            .bento-split { grid-template-columns: 1fr; }
-            .nav-tabs { display: none; }
-        }
-
+        @media (max-width: 1024px) { .hero-metrics, .bento-split { grid-template-columns: 1fr; } .nav-tabs { display: none; } }
         @media (max-width: 640px) {
-            .nav-wrapper { padding: 0 12px; top: 10px; }
-            .floating-nav { padding: 8px 12px; }
-            .workspace { padding: 0 12px; margin-top: 18px; }
-            .glass-frame { padding: 20px; border-radius: 22px; }
-            .big-number { font-size: 2.1rem; }
-            .btn-icon-pill span, .btn-logout-pill span { display: none; }
+            .nav-wrapper { padding: 0 12px; top: 10px; } .floating-nav { padding: 8px 12px; }
+            .workspace { padding: 0 12px; margin-top: 18px; } .glass-frame { padding: 20px; border-radius: 22px; }
+            .big-number { font-size: 2.1rem; } .btn-icon-pill span, .btn-logout-pill span { display: none; }
             .forecast-item { flex-direction: column; align-items: flex-start; gap: 6px; }
         }
     </style>
 </head>
 <body>
-    <!-- Nền lá rơi 60fps -->
     <canvas id="leafCanvas"></canvas>
 
-    <!-- THANH ĐIỀU HƯỚNG VIÊN THUỐC NỔI -->
     <div class="nav-wrapper">
         <nav class="floating-nav">
             <div class="brand-pill">
                 <div class="brand-orb">✦</div>
                 <span class="brand-text">H274 ANALYTICS</span>
             </div>
-
             <div class="nav-tabs">
                 <div class="nav-tab active">Tổng quan</div>
                 <div class="nav-tab">Google Maps</div>
                 <div class="nav-tab">Nhật ký Auto</div>
             </div>
-
             <div class="nav-actions">
-                <button class="btn-icon-pill" onclick="loadData(true)" title="Làm mới dữ liệu">
+                <button class="btn-icon-pill" onclick="loadData(true)">
                     <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
                     <span>Làm mới</span>
                 </button>
-                <button class="btn-logout-pill" onclick="logout()" title="Đăng xuất">
+                <button class="btn-logout-pill" onclick="logout()">
                     <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
                     <span>Thoát</span>
                 </button>
@@ -611,19 +162,14 @@
         </nav>
     </div>
 
-    <!-- KHÔNG GIAN CHÍNH -->
     <main class="workspace">
-
-        <!-- 3 KHUNG CHỈ SỐ LỚN CÓ HIỆU ỨNG CHẠY SỐ -->
         <section class="hero-metrics">
             <div class="metric-frame">
                 <div class="metric-top">
                     <span class="metric-label">Điểm Hệ Thống</span>
                     <span class="metric-tag" id="scoreBadge">0.0%</span>
                 </div>
-                <div class="big-number num-font" id="currentScoreDisplay">
-                    0.0 <span class="unit">/ 10</span>
-                </div>
+                <div class="big-number num-font" id="currentScoreDisplay">0.0 <span class="unit">/ 10</span></div>
             </div>
 
             <div class="metric-frame">
@@ -631,9 +177,7 @@
                     <span class="metric-label">Xếp Hạng Google Maps</span>
                     <span class="metric-tag" style="background: #fef3c7; color: #b45309;">Hiện tại</span>
                 </div>
-                <div class="big-number gold num-font" id="gmStars">
-                    0.0 <span class="unit">★</span>
-                </div>
+                <div class="big-number gold num-font" id="gmStars">0.0 <span class="unit">★</span></div>
             </div>
 
             <div class="metric-frame">
@@ -641,13 +185,10 @@
                     <span class="metric-label">Mục Tiêu Chiến Dịch</span>
                     <span class="metric-tag" style="background: #dcfce7; color: #15803d;">Đích đến</span>
                 </div>
-                <div class="big-number gold num-font" id="gmTargetStars">
-                    5.0 <span class="unit">★</span>
-                </div>
+                <div class="big-number gold num-font" id="gmTargetStars">5.0 <span class="unit">★</span></div>
             </div>
         </section>
 
-        <!-- KHUNG BIỂU ĐỒ BIẾN ĐỘNG -->
         <section class="glass-frame">
             <div class="frame-header">
                 <div class="frame-title">
@@ -658,14 +199,10 @@
                     </div>
                 </div>
             </div>
-            <div class="chart-box">
-                <canvas id="cryptoChart"></canvas>
-            </div>
+            <div class="chart-box"><canvas id="cryptoChart"></canvas></div>
         </section>
 
-        <!-- BENTO 2 CỘT: TIẾN ĐỘ & DANH SÁCH AUTO -->
         <section class="bento-split">
-            <!-- Cột 1: Tiến độ & Dự báo -->
             <div class="glass-frame">
                 <div class="frame-header">
                     <div class="frame-title">
@@ -676,25 +213,16 @@
                         </div>
                     </div>
                 </div>
-
                 <div class="neon-progress-card">
                     <div class="progress-meta">
                         <span>Độ phủ đánh giá mục tiêu</span>
-                        <span class="progress-numbers num-font">
-                            <span id="gmCurrent">0</span> / <span id="gmTotal">0</span>
-                        </span>
+                        <span class="progress-numbers num-font"><span id="gmCurrent">0</span> / <span id="gmTotal">0</span></span>
                     </div>
-                    <div class="neon-track">
-                        <div class="neon-fill" id="gmProgressBar"></div>
-                    </div>
+                    <div class="neon-track"><div class="neon-fill" id="gmProgressBar"></div></div>
                 </div>
-
-                <div class="forecast-panel" id="forecastBox">
-                    <!-- Dữ liệu dự báo render tại đây -->
-                </div>
+                <div class="forecast-panel" id="forecastBox"></div>
             </div>
 
-            <!-- Cột 2: Danh sách đánh giá auto -->
             <div class="glass-frame">
                 <div class="frame-header">
                     <div class="frame-title">
@@ -705,119 +233,68 @@
                         </div>
                     </div>
                 </div>
-
-                <div class="review-feed" id="reviewContainer">
-                    <!-- Danh sách review render tại đây -->
-                </div>
+                <div class="review-feed" id="reviewContainer"></div>
             </div>
         </section>
-
     </main>
 
-    <!-- TOAST -->
     <div class="toast-container" id="toastBox"></div>
 
     <script>
-        // ==========================================
-        // 0. HIỆU ỨNG LÁ RƠI MƯỢT (CANVAS 60FPS)
-        // ==========================================
+        // Lá rơi 60fps
         const leafCanvas = document.getElementById('leafCanvas');
         const lCtx = leafCanvas.getContext('2d');
         let lWidth = leafCanvas.width = window.innerWidth;
         let lHeight = leafCanvas.height = window.innerHeight;
-
-        window.addEventListener('resize', () => {
-            lWidth = leafCanvas.width = window.innerWidth;
-            lHeight = leafCanvas.height = window.innerHeight;
-        });
-
-        const leafColors = [
-            'rgba(99, 102, 241, 0.32)',
-            'rgba(168, 85, 247, 0.32)',
-            'rgba(236, 72, 153, 0.28)',
-            'rgba(245, 158, 11, 0.28)'
-        ];
-
+        window.addEventListener('resize', () => { lWidth = leafCanvas.width = window.innerWidth; lHeight = leafCanvas.height = window.innerHeight; });
+        const leafColors = ['rgba(99, 102, 241, 0.32)', 'rgba(168, 85, 247, 0.32)', 'rgba(236, 72, 153, 0.28)', 'rgba(245, 158, 11, 0.28)'];
         class Leaf {
             constructor() { this.reset(true); }
             reset(initial = false) {
-                this.x = Math.random() * lWidth;
-                this.y = initial ? Math.random() * lHeight : -25;
-                this.size = Math.random() * 9 + 6;
-                this.speedY = Math.random() * 0.95 + 0.45;
-                this.speedX = Math.random() * 0.6 - 0.3;
-                this.angle = Math.random() * Math.PI * 2;
-                this.spin = (Math.random() - 0.5) * 0.025;
-                this.swingSpeed = Math.random() * 0.016 + 0.008;
-                this.swingStep = Math.random() * Math.PI * 2;
-                this.color = leafColors[Math.floor(Math.random() * leafColors.length)];
+                this.x = Math.random() * lWidth; this.y = initial ? Math.random() * lHeight : -25;
+                this.size = Math.random() * 9 + 6; this.speedY = Math.random() * 0.95 + 0.45;
+                this.speedX = Math.random() * 0.6 - 0.3; this.angle = Math.random() * Math.PI * 2;
+                this.spin = (Math.random() - 0.5) * 0.025; this.swingSpeed = Math.random() * 0.016 + 0.008;
+                this.swingStep = Math.random() * Math.PI * 2; this.color = leafColors[Math.floor(Math.random() * leafColors.length)];
             }
             update() {
-                this.y += this.speedY;
-                this.swingStep += this.swingSpeed;
-                this.x += this.speedX + Math.sin(this.swingStep) * 0.55;
-                this.angle += this.spin;
+                this.y += this.speedY; this.swingStep += this.swingSpeed;
+                this.x += this.speedX + Math.sin(this.swingStep) * 0.55; this.angle += this.spin;
                 if (this.y > lHeight + 25 || this.x < -25 || this.x > lWidth + 25) this.reset(false);
             }
             draw() {
-                lCtx.save();
-                lCtx.translate(this.x, this.y);
-                lCtx.rotate(this.angle);
-                lCtx.scale(1, Math.cos(this.swingStep * 0.8) * 0.5 + 0.7);
-                lCtx.fillStyle = this.color;
-                lCtx.beginPath();
-                lCtx.moveTo(0, -this.size);
+                lCtx.save(); lCtx.translate(this.x, this.y); lCtx.rotate(this.angle);
+                lCtx.scale(1, Math.cos(this.swingStep * 0.8) * 0.5 + 0.7); lCtx.fillStyle = this.color;
+                lCtx.beginPath(); lCtx.moveTo(0, -this.size);
                 lCtx.bezierCurveTo(this.size, -this.size * 0.5, this.size, this.size * 0.5, 0, this.size);
                 lCtx.bezierCurveTo(-this.size, this.size * 0.5, -this.size, -this.size * 0.5, 0, -this.size);
-                lCtx.fill();
-                lCtx.restore();
+                lCtx.fill(); lCtx.restore();
             }
         }
-
         const leaves = Array.from({ length: 26 }, () => new Leaf());
-        function animateLeaves() {
+        (function animateLeaves() {
             lCtx.clearRect(0, 0, lWidth, lHeight);
             leaves.forEach(l => { l.update(); l.draw(); });
             requestAnimationFrame(animateLeaves);
-        }
-        animateLeaves();
+        })();
 
-        // ==========================================
-        // HÀM CHẠY SỐ MƯỢT (COUNT-UP ANIMATION)
-        // ==========================================
         function animateNumber(element, targetValue, decimals = 1, suffixHtml = '', isIntegerFormat = false) {
-            const duration = 900;
+            const num = Number(targetValue) || 0;
+            const duration = 850;
             const startTime = performance.now();
-            const startValue = 0;
-
-            function step(currentTime) {
-                const elapsed = currentTime - startTime;
-                const progress = Math.min(elapsed / duration, 1);
-                // Ease out quart
-                const ease = 1 - Math.pow(1 - progress, 4);
-                const current = startValue + (targetValue - startValue) * ease;
-
-                let formatted;
-                if (isIntegerFormat) {
-                    formatted = Math.round(current).toLocaleString('vi-VN');
-                } else {
-                    formatted = current.toFixed(decimals);
-                }
-
-                element.innerHTML = `${formatted} ${suffixHtml}`;
-
-                if (progress < 1) {
-                    requestAnimationFrame(step);
-                }
+            function step(now) {
+                const p = Math.min((now - startTime) / duration, 1);
+                const ease = 1 - Math.pow(1 - p, 4);
+                const cur = num * ease;
+                const text = isIntegerFormat ? Math.round(cur).toLocaleString('vi-VN') : cur.toFixed(decimals);
+                element.innerHTML = `${text} ${suffixHtml}`;
+                if (p < 1) requestAnimationFrame(step);
             }
             requestAnimationFrame(step);
         }
 
-        // ==========================================
-        // 1. KHỞI TẠO BIỂU ĐỒ (CHART.JS)
-        // ==========================================
         const ctx = document.getElementById('cryptoChart').getContext('2d');
-        let gradientLine = ctx.createLinearGradient(0, 0, 0, 300);
+        const gradientLine = ctx.createLinearGradient(0, 0, 0, 300);
         gradientLine.addColorStop(0, 'rgba(99, 102, 241, 0.28)');
         gradientLine.addColorStop(1, 'rgba(168, 85, 247, 0.0)');
 
@@ -826,151 +303,74 @@
             data: {
                 labels: [],
                 datasets: [
-                    {
-                        type: 'line',
-                        label: 'Xu hướng',
-                        data: [],
-                        borderColor: '#6366f1',
-                        borderWidth: 2.5,
-                        backgroundColor: gradientLine,
-                        fill: true,
-                        tension: 0.42,
-                        pointRadius: 4,
-                        pointHoverRadius: 6,
-                        pointBackgroundColor: '#ffffff',
-                        pointBorderColor: '#6366f1',
-                        pointBorderWidth: 2.5,
-                        order: 1
-                    },
-                    {
-                        type: 'bar',
-                        label: 'Điểm',
-                        data: [],
-                        backgroundColor: [],
-                        borderRadius: 8,
-                        borderSkipped: false,
-                        barPercentage: 0.48,
-                        order: 2
-                    }
+                    { type: 'line', label: 'Xu hướng', data: [], borderColor: '#6366f1', borderWidth: 2.5, backgroundColor: gradientLine, fill: true, tension: 0.42, pointRadius: 4, pointBackgroundColor: '#fff', pointBorderColor: '#6366f1', pointBorderWidth: 2.5, order: 1 },
+                    { type: 'bar', label: 'Điểm', data: [], backgroundColor: [], borderRadius: 8, borderSkipped: false, barPercentage: 0.48, order: 2 }
                 ]
             },
             options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: { duration: 1200, easing: 'easeOutQuart' },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        backgroundColor: 'rgba(15, 23, 42, 0.94)',
-                        titleFont: { size: 13, family: 'Plus Jakarta Sans' },
-                        bodyFont: { size: 14, weight: 'bold', family: 'JetBrains Mono' },
-                        padding: 12,
-                        cornerRadius: 12,
-                        displayColors: false,
-                        callbacks: {
-                            label: function(context) {
-                                if (context.dataset.type === 'line') return null;
-                                return 'Điểm: ' + context.parsed.y;
-                            }
-                        }
-                    }
-                },
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
                 scales: {
-                    x: {
-                        grid: { display: false, drawBorder: false },
-                        ticks: { color: '#64748b', font: { family: 'JetBrains Mono', weight: '600', size: 11 } }
-                    },
-                    y: {
-                        grid: { color: 'rgba(203, 213, 225, 0.45)', drawBorder: false, borderDash: [5, 5] },
-                        ticks: { color: '#64748b', font: { family: 'JetBrains Mono', weight: '600', size: 11 } },
-                        min: 0,
-                        max: 11
-                    }
-                },
-                interaction: { intersect: false, mode: 'index' }
+                    x: { grid: { display: false }, ticks: { color: '#64748b', font: { family: 'JetBrains Mono', weight: '600', size: 11 } } },
+                    y: { grid: { color: 'rgba(203, 213, 225, 0.45)', borderDash: [5, 5] }, ticks: { color: '#64748b', font: { family: 'JetBrains Mono', weight: '600', size: 11 } }, min: 0, max: 11 }
+                }
             }
         });
 
         function updateChart(ratingsArray) {
-            if (!ratingsArray || ratingsArray.length === 0) return;
-            
-            const labels = ratingsArray.map((_, index) => '#' + (index + 1));
-            const bgColors = ratingsArray.map((val, index) => {
-                if (index === 0) return 'rgba(148, 163, 184, 0.8)';
-                return val >= ratingsArray[index - 1] ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.85)';
-            });
-
-            myChart.data.labels = labels;
-            myChart.data.datasets[0].data = ratingsArray;
-            myChart.data.datasets[1].data = ratingsArray;
-            myChart.data.datasets[1].backgroundColor = bgColors;
+            if (!Array.isArray(ratingsArray) || ratingsArray.length === 0) return;
+            const nums = ratingsArray.map(Number);
+            myChart.data.labels = nums.map((_, i) => '#' + (i + 1));
+            myChart.data.datasets[0].data = nums;
+            myChart.data.datasets[1].data = nums;
+            myChart.data.datasets[1].backgroundColor = nums.map((v, i) => i === 0 ? 'rgba(148,163,184,0.8)' : (v >= nums[i-1] ? 'rgba(16,185,129,0.85)' : 'rgba(239,68,68,0.85)'));
             myChart.update();
 
-            const latestScore = ratingsArray[ratingsArray.length - 1];
-            const prevScore = ratingsArray.length > 1 ? ratingsArray[ratingsArray.length - 2] : latestScore;
-            
-            // Chạy số điểm hiện tại
-            animateNumber(
-                document.getElementById('currentScoreDisplay'),
-                latestScore,
-                1,
-                '<span class="unit">/ 10</span>'
-            );
-            
-            const change = prevScore !== 0 ? ((latestScore - prevScore) / prevScore * 100).toFixed(1) : '0.0';
+            const latest = nums[nums.length - 1];
+            const prev = nums.length > 1 ? nums[nums.length - 2] : latest;
+            animateNumber(document.getElementById('currentScoreDisplay'), latest, 1, '<span class="unit">/ 10</span>');
+
             const badge = document.getElementById('scoreBadge');
-            if (change >= 0) {
-                badge.innerText = `▲ +${change}%`;
-                badge.style.background = '#d1fae5';
-                badge.style.color = '#065f46';
+            const change = prev !== 0 ? ((latest - prev) / prev * 100).toFixed(1) : '0.0';
+            if (Number(change) >= 0) {
+                badge.innerText = `▲ +${change}%`; badge.style.background = '#d1fae5'; badge.style.color = '#065f46';
             } else {
-                badge.innerText = `▼ ${change}%`;
-                badge.style.background = '#fee2e2';
-                badge.style.color = '#991b1b';
+                badge.innerText = `▼ ${change}%`; badge.style.background = '#fee2e2'; badge.style.color = '#991b1b';
             }
         }
 
-        // ==========================================
-        // 2. CẬP NHẬT UI GOOGLE MAPS & DỰ BÁO
-        // ==========================================
         function updateGoogleMapUI(gmapData, reviewsList) {
-            if (!gmapData) return;
+            const currentStars = Number(gmapData?.current_stars ?? gmapData?.stars ?? 0);
+            const currentReviews = Number(gmapData?.current_reviews ?? gmapData?.reviews_count ?? 0);
+            const targetStars = Number(gmapData?.target_stars ?? 5);
 
-            const currentStars = gmapData.current_stars;
-            const currentReviews = gmapData.current_reviews;
-            const targetStars = gmapData.target_stars;
-
-            // Chạy số sao hiện tại và mục tiêu
             animateNumber(document.getElementById('gmStars'), currentStars, 1, '<span class="unit">★</span>');
             animateNumber(document.getElementById('gmTargetStars'), targetStars, 1, '<span class="unit">★</span>');
-            
-            const totalTarget = currentReviews + (gmapData.needed_reviews || 500);
+
+            const totalTarget = currentReviews + Number(gmapData?.needed_reviews ?? 500);
             animateNumber(document.getElementById('gmCurrent'), currentReviews, 0, '', true);
             animateNumber(document.getElementById('gmTotal'), totalTarget, 0, '', true);
 
-            const percent = Math.min((currentReviews / totalTarget) * 100, 100);
+            const percent = totalTarget > 0 ? Math.min((currentReviews / totalTarget) * 100, 100) : 0;
             document.getElementById('gmProgressBar').style.width = percent + '%';
-            
-            // Render Danh sách đánh giá auto
+
             const reviewContainer = document.getElementById('reviewContainer');
             reviewContainer.innerHTML = '';
-            
-            if (reviewsList && Array.isArray(reviewsList) && reviewsList.length > 0) {
+            if (Array.isArray(reviewsList) && reviewsList.length > 0) {
                 reviewsList.forEach(r => {
+                    const stars = Math.min(5, Math.max(0, Number(r.stars) || 5));
+                    const name = String(r.name || 'Ẩn danh');
                     const div = document.createElement('div');
                     div.className = 'review-card';
-                    const starsStr = '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars);
-                    const firstLetter = r.name.charAt(0).toUpperCase();
-
                     div.innerHTML = `
                         <div class="rev-user">
-                            <div class="rev-avatar">${firstLetter}</div>
+                            <div class="rev-avatar">${name.charAt(0).toUpperCase()}</div>
                             <div>
-                                <div class="rev-name">${r.name}</div>
-                                <div class="rev-stars">${starsStr}</div>
+                                <div class="rev-name">${name}</div>
+                                <div class="rev-stars">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</div>
                             </div>
                         </div>
-                        <div class="rev-time">${r.time}</div>
+                        <div class="rev-time">${r.time || ''}</div>
                     `;
                     reviewContainer.appendChild(div);
                 });
@@ -978,57 +378,35 @@
                 reviewContainer.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; padding: 24px;">Chưa có dữ liệu đánh giá nào.</p>';
             }
 
-            // LOGIC TÍNH TOÁN DỰ BÁO TĂNG SAO
             const forecastBox = document.getElementById('forecastBox');
-            forecastBox.innerHTML = '';
-
-            function calcNeededReviews(target) {
-                if (target >= 5) { target = 4.99; }
-                if (currentStars >= target) return 0;
-                const needed = Math.ceil((currentReviews * (target - currentStars)) / (5 - target));
-                return needed.toLocaleString('vi-VN');
+            function calcNeeded(target) {
+                const cap = target >= 5 ? 4.99 : target;
+                if (currentStars >= cap || currentReviews <= 0) return '0';
+                return Math.ceil((currentReviews * (cap - currentStars)) / (5 - cap)).toLocaleString('vi-VN');
             }
-
-            let nextStar = currentStars + 1;
-            if (nextStar > 5) nextStar = 5;
-            
-            let html = `
+            const nextStar = Math.min(5, currentStars + 1);
+            forecastBox.innerHTML = `
                 <div class="forecast-item">
                     <span>Mốc kế tiếp <strong class="num-font" style="color: #d97706;">${nextStar.toFixed(1)}★</strong>:</span>
-                    <span>Cần thêm <span class="badge-count">+${calcNeededReviews(nextStar)}</span> đánh giá 5★</span>
+                    <span>Cần thêm <span class="badge-count">+${calcNeeded(nextStar)}</span> đánh giá 5★</span>
                 </div>
                 <hr style="border: 0; border-top: 1px dashed #c4b5fd;">
+                <div class="forecast-item" style="font-size: 0.88rem; color: var(--text-muted);">
+                    <span>Chạm ngưỡng <strong class="num-font" style="color: var(--text-dark);">4.9★</strong>:</span>
+                    <span class="badge-count sub">+${calcNeeded(4.9)} đánh giá 5★</span>
+                </div>
+                <div class="forecast-item" style="font-size: 0.88rem; color: var(--text-muted);">
+                    <span>Đạt đỉnh <strong class="num-font" style="color: var(--text-dark);">5.0★</strong>:</span>
+                    <span class="badge-count sub">+${calcNeeded(5.0)} đánh giá 5★</span>
+                </div>
             `;
-
-            if (currentStars < 4.9) {
-                html += `
-                    <div class="forecast-item" style="font-size: 0.88rem; color: var(--text-muted);">
-                        <span>Chạm ngưỡng <strong class="num-font" style="color: var(--text-dark);">4.9★</strong>:</span>
-                        <span class="badge-count sub">+${calcNeededReviews(4.9)} đánh giá 5★</span>
-                    </div>
-                `;
-            }
-            if (currentStars < 4.99) {
-                html += `
-                    <div class="forecast-item" style="font-size: 0.88rem; color: var(--text-muted);">
-                        <span>Đạt đỉnh <strong class="num-font" style="color: var(--text-dark);">5.0★</strong>:</span>
-                        <span class="badge-count sub">+${calcNeededReviews(5.0)} đánh giá 5★</span>
-                    </div>
-                `;
-            }
-
-            forecastBox.innerHTML = html;
         }
 
-        // ==========================================
-        // 3. TỰ ĐỘNG TẢI DATA
-        // ==========================================
         function showToast(message, type = 'success') {
             const toastBox = document.getElementById('toastBox');
             const toast = document.createElement('div');
             toast.className = 'toast';
-            const dot = type === 'success' ? '🟢' : '🔴';
-            toast.innerHTML = `<span>${dot}</span> <span>${message}</span>`;
+            toast.innerHTML = `<span>${type === 'success' ? '🟢' : '🔴'}</span> <span>${message}</span>`;
             toastBox.appendChild(toast);
             setTimeout(() => toast.classList.add('show'), 10);
             setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); }, 3000);
@@ -1036,20 +414,20 @@
 
         async function loadData(notify = false) {
             try {
-                const res = await fetch('/api/data');
-                if (!res.ok) throw new Error("Không thể lấy dữ liệu từ Server");
-                const data = await res.text();
-                
-                try {
-                    const parsed = JSON.parse(data);
-                    if (parsed.ratings) updateChart(parsed.ratings);
-                    if (parsed.google_map) updateGoogleMapUI(parsed.google_map, parsed.reviews_list);
-                    if (notify) showToast('Dữ liệu đã được đồng bộ!', 'success');
-                } catch(e) {
-                    console.error("Lỗi parse JSON:", e);
-                }
-            } catch (error) {
-                showToast('Lỗi tải dữ liệu: ' + error.message, 'error');
+                const res = await fetch('/api/data', { credentials: 'include' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const raw = await res.json();
+                const payload = raw.data && typeof raw.data === 'object' ? raw.data : raw;
+
+                const ratings = payload.ratings || payload.scores || payload.history;
+                const gmap = payload.google_map || payload.googleMap || payload.gmap;
+                const reviews = payload.reviews_list || payload.reviews || payload.auto_reviews;
+
+                if (ratings) updateChart(ratings);
+                if (gmap || reviews) updateGoogleMapUI(gmap, reviews);
+                if (notify) showToast('Dữ liệu đã được đồng bộ!', 'success');
+            } catch (err) {
+                showToast('Không tải được /api/data: ' + err.message, 'error');
             }
         }
 
