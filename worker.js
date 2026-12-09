@@ -137,9 +137,12 @@ export default {
       return env.ASSETS.fetch(new Request(new URL('/admin.html', request.url), request));
     }
 
+        // ==========================================
+    // 6. TRANG CHỦ (INDEX.HTML) VÀ CÁC FILE TĨNH KHÁC
     // ==========================================
-    // 6. TRANG CHỦ (INDEX.HTML)
-    // ==========================================
+    if (url.pathname === '/' || url.pathname === '') {
+        return env.ASSETS.fetch(new Request(new URL('/index.html', request.url), request));
+    }
+
     return env.ASSETS.fetch(request);
-  },
-};
+}
