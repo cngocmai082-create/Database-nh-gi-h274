@@ -5,6 +5,8 @@ compatibility_date = "2026-12-08"
 [assets]
 directory = "."
 binding = "ASSETS"
+# Thêm /admin vào đây để ép Worker kiểm tra đăng nhập trước
+run_worker_first = ["/api/*", "/admin"] 
 
 [[d1_databases]]
 binding = "DB"
