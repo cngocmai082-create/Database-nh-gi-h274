@@ -1,0 +1,12 @@
+name = "hongtrangogiah274vip"
+main = "worker.js"
+compatibility_date = "2026-12-08"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "databasesh274"
+database_id = "943476b4-4964-4f62-8ccd-36a1c0067658"
