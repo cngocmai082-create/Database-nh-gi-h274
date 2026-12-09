@@ -26,18 +26,63 @@ export default {
       } catch (e) { return new Response(JSON.stringify({ error: "Lỗi dữ liệu" }), { status: 400 }); }
     }
 
-    // 2. API D1 (Dành cho Code Auto của anh bắn lên)
-    if (url.pathname.startsWith('/api/') && url.pathname !== '/api/login') {
-      if (!isLoggedIn) return new Response(JSON.stringify({ error: "Chưa đăng nhập" }), { status: 403 });
+    // 2. API LẤY DỮ LIỆU QUA SERPAPI
+    if (url.pathname === '/api/google-maps-data' && request.method === 'GET') {
+      if (!isLoggedIn) return new Response("Chưa đăng nhập", { status: 403 });
 
+      const apiKey = env.SERPAPI_KEY;
+      if (!apiKey) return new Response(JSON.stringify({ error: "Chưa cấu hình SERPAPI_KEY trên Cloudflare" }), { status: 500 });
+
+      try {
+        // Tìm kiếm quán trên Google Maps bằng tên
+        // Nếu không ra đúng quán, anh có thể thử đổi tên này thành địa chỉ chính xác hơn
+        const query = "Hồng Trà Ngô Gia H274"; 
+        const serpUrl = `https://serpapi.com/search.json?engine=google_maps&q=${encodeURIComponent(query)}&api_key=${apiKey}`;
+        
+        const res = await fetch(serpUrl);
+        const data = await res.json();
+
+        // Lấy kết quả đầu tiên
+        if (!data.local_results || data.local_results.length === 0) {
+          throw new Error("Không tìm thấy quán trên Google Maps với tên này");
+        }
+
+        const place = data.local_results[0];
+        
+        // Xử lý danh sách đánh giá
+        let reviewsList = [];
+        if (place.user_reviews) {
+          reviewsList = place.user_reviews.map(r => ({
+            name: r.user?.name || "Ẩn danh",
+            stars: r.rating || 0,
+            time: r.date || "Gần đây",
+            content: r.snippet || "Không có nội dung"
+          }));
+        }
+
+        return new Response(JSON.stringify({
+          success: true,
+          name: place.title,
+          rating: place.rating || 0,
+          totalReviews: place.reviews || 0,
+          reviewsList: reviewsList
+        }), { headers: { 'Content-Type': 'application/json' } });
+
+      } catch (error) {
+        return new Response(JSON.stringify({ success: false, error: error.message }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+      }
+    }
+
+    // 3. API D1 (Lưu data nếu cần)
+    if (url.pathname.startsWith('/api/') && url.pathname !== '/api/login' && url.pathname !== '/api/google-maps-data') {
+      if (!isLoggedIn) return new Response(JSON.stringify({ error: "Chưa đăng nhập" }), { status: 403 });
       if (url.pathname === '/api/data' && request.method === 'GET') {
         try {
           const { results } = await env.DB.prepare("SELECT content FROM data WHERE id = 1").all();
-          if (results.length === 0) return new Response("{}", { headers: { 'Content-Type': 'application/json' } });
-          return new Response(results[0].content, { headers: { 'Content-Type': 'application/json' } });
+          if (results.length === 0) return new Response("{}");
+          return new Response(results[0].content);
         } catch (e) { return new Response(e.message, { status: 500 }); }
       }
-
       if (url.pathname === '/api/save' && request.method === 'POST') {
         try {
           const newContent = await request.text();
@@ -47,7 +92,7 @@ export default {
       }
     }
 
-    // 3. ĐIỀU HƯỚNG
+    // 4. ĐIỀU HƯỚNG
     if (url.pathname === '/admin.html' || url.pathname === '/login.html') return new Response("404", { status: 404 });
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
       if (!isLoggedIn) return env.ASSETS.fetch(new Request(new URL('/login.html', request.url), request));
