@@ -62,6 +62,54 @@ async function crawlPlace(apiKey) {
   return { success: true, rating: Number(place.rating) || 0, totalReviews: Number(place.reviews) || reviews.length, reviewsList: reviews, updatedAt: new Date().toISOString() };
 }
 
+// ============================================================================
+// CÁC HÀM HỖ TRỢ LƯU ẢNH VÀ DATA LÊN GITHUB
+// ============================================================================
+async function uploadToGithub(env, fileName, base64Content) {
+  const url = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/images/${fileName}`;
+  const res = await fetch(url, {
+    method: "PUT",
+    headers: { 
+      "Authorization": `Bearer ${env.GITHUB_TOKEN}`, 
+      "User-Agent": "Cloudflare-Worker", 
+      "Content-Type": "application/json" 
+    },
+    body: JSON.stringify({ message: `Upload ${fileName}`, content: base64Content })
+  });
+  if (!res.ok) throw new Error("Lỗi up ảnh Github");
+  const data = await res.json();
+  return data.content.download_url; // Trả về link ảnh trực tiếp
+}
+
+async function saveDataToGithub(env, newOrder) {
+  const url = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${env.GITHUB_FILE}`;
+  // 1. Lấy dữ liệu cũ
+  const res = await fetch(url, { headers: { "Authorization": `Bearer ${env.GITHUB_TOKEN}`, "User-Agent": "Cloudflare-Worker" } });
+  const fileData = await res.json();
+  let orders = [];
+  if (fileData.content) {
+      const content = decodeURIComponent(escape(atob(fileData.content.replace(/\n/g, ""))));
+      try { orders = JSON.parse(content); } catch(e) { orders = []; }
+  } else {
+      orders = [];
+  }
+  
+  // 2. Thêm đơn mới vào đầu mảng
+  orders.unshift(newOrder);
+
+  // 3. Ghi đè lại file data.json
+  const putRes = await fetch(url, {
+    method: "PUT",
+    headers: { "Authorization": `Bearer ${env.GITHUB_TOKEN}`, "User-Agent": "Cloudflare-Worker", "Content-Type": "application/json" },
+    body: JSON.stringify({ 
+        message: "New order", 
+        content: btoa(unescape(encodeURIComponent(JSON.stringify(orders, null, 2)))), 
+        sha: fileData.sha || undefined 
+    })
+  });
+  return putRes.ok;
+}
+
 export default {
   async scheduled(event, env, ctx) {
     try {
@@ -83,7 +131,6 @@ export default {
     const isLoggedIn = getCookie("admin_token") === "logged_in";
     const ACCOUNTS = { "dark": "clone123", "huynhhien": "hien123", "xuannhi": "nhi123", "kimty": "ty123", "phuongvy": "vy123", "mitchi": "chi123", "useradmin274": "user274" };
 
-    // Cấu hình CORS cho phép web khách gửi dữ liệu
     const corsHeaders = {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET,HEAD,POST,OPTIONS",
@@ -156,16 +203,29 @@ export default {
     }
 
     // ==========================================================
-    // 6. API LƯU ĐƠN HÀNG TỪ WEB KHÁCH (MỚI THÊM)
+    // 6. API LƯU ĐƠN HÀNG VÀ ẢNH LÊN GITHUB
     // ==========================================================
     if (url.pathname === "/api/save" && request.method === "POST") {
       try {
-        const body = await request.json();
-        const { orderCode, nameOrPhone, prize, imageUrl, timestamp } = body;
-        
-        await env.DB.prepare(
-          "INSERT INTO orders (order_code, name_or_phone, prize, image_url, created_at) VALUES (?, ?, ?, ?, ?)"
-        ).bind(orderCode, nameOrPhone, prize, imageUrl, timestamp).run();
+        const formData = await request.formData();
+        const orderCode = formData.get("orderCode");
+        const nameOrPhone = formData.get("nameOrPhone");
+        const prize = formData.get("prize");
+        const imageFile = formData.get("image");
+        const timestamp = new Date().toISOString();
+
+        let imageUrl = "";
+        // Nếu có ảnh thì đẩy lên Github trước
+        if (imageFile && imageFile.size > 0) {
+          const buffer = await imageFile.arrayBuffer();
+          const base64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
+          const fileName = `${orderCode}_${Date.now()}.jpg`;
+          imageUrl = await uploadToGithub(env, fileName, base64);
+        }
+
+        // Lưu dữ liệu đơn hàng vào data.json
+        const newOrder = { orderCode, nameOrPhone, prize, imageUrl, timestamp };
+        await saveDataToGithub(env, newOrder);
 
         return new Response(JSON.stringify({ success: true }), { 
           headers: { ...corsHeaders, "Content-Type": "application/json" } 
@@ -178,22 +238,26 @@ export default {
     }
 
     // ==========================================================
-    // 7. API LẤY DANH SÁCH ĐƠN HÀNG CHO TRANG ADMIN (MỚI THÊM)
+    // 7. API LẤY DANH SÁCH ĐƠN HÀNG TỪ GITHUB
     // ==========================================================
     if (url.pathname === "/api/orders" && request.method === "GET") {
       if (!isLoggedIn) return new Response("Chưa đăng nhập", { status: 403 });
       try {
-        // Lấy 100 đơn hàng mới nhất
-        const { results } = await env.DB.prepare(
-          "SELECT * FROM orders ORDER BY id DESC LIMIT 100"
-        ).all();
-        return new Response(JSON.stringify(results), { headers: { "Content-Type": "application/json" } });
+        const res = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/${env.GITHUB_FILE}`, { 
+            headers: { "Authorization": `Bearer ${env.GITHUB_TOKEN}`, "User-Agent": "Cloudflare-Worker" } 
+        });
+        const fileData = await res.json();
+        let content = "[]";
+        if (fileData.content) {
+            content = decodeURIComponent(escape(atob(fileData.content.replace(/\n/g, ""))));
+        }
+        return new Response(content, { headers: { "Content-Type": "application/json" } });
       } catch (e) { 
-        return new Response(JSON.stringify({ error: e.message }), { status: 500 }); 
+        return new Response("[]", { headers: { "Content-Type": "application/json" } }); 
       }
     }
 
-    // 8. ĐIỀU HƯỚNG (Giữ nguyên)
+    // 8. ĐIỀU HƯỚNG
     if (url.pathname === "/admin.html" || url.pathname === "/login.html") return new Response("404", { status: 404 });
     if (url.pathname === "/admin" || url.pathname === "/admin/") {
       if (!isLoggedIn) return env.ASSETS.fetch(new Request(new URL("/login.html", request.url), request));
