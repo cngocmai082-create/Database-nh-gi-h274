@@ -73,7 +73,7 @@
         .sidebar:hover .menu-text { opacity: 1; }
 
         /* MAIN CONTENT */
-        .main-content { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 20px; max-width: 1400px; margin: 0 auto; width: 100%; }
+        .main-content { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 20px; max-width: 1400px; margin: 0 auto; width: 100%; overflow-y: auto; height: 100vh;}
 
         .topbar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; }
         .page-title h1 { font-size: 1.3rem; font-weight: 700; display: flex; align-items: center; gap: 8px;}
@@ -137,16 +137,11 @@
         /* KHỐI 4: LỘ TRÌNH TĂNG SAO (DẠNG LƯỚI) */
         .forecast-box { grid-column: 1 / -1; }
         .forecast-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-            gap: 12px;
-            max-height: 350px;
-            overflow-y: auto;
-            padding-right: 5px;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 12px; max-height: 350px; overflow-y: auto; padding-right: 5px;
         }
         .forecast-grid::-webkit-scrollbar { width: 4px; }
         .forecast-grid::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-
         .forecast-item {
             background: white; padding: 16px; border-radius: 16px;
             border: 1px solid #f1f5f9; display: flex; flex-direction: column; align-items: center; gap: 8px;
@@ -171,6 +166,36 @@
         .review-stars { color: #f59e0b; font-size: 0.8rem; margin-bottom: 6px; display: flex; gap: 2px;}
         .review-text { font-size: 0.85rem; color: #475569; line-height: 1.4; }
 
+
+        /* =========================================
+           GIAO DIỆN QUẢN LÝ KHÁCH HÀNG MỚI
+        ========================================= */
+        .customer-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px; width: 100%;
+        }
+        .customer-card {
+            background: white; border-radius: 16px; padding: 16px;
+            border: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 12px;
+            box-shadow: 0 4px 15px -5px rgba(0,0,0,0.05); transition: transform 0.2s;
+        }
+        .customer-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -5px rgba(139,92,246,0.2); border-color: #e2e8f0; }
+        
+        .c-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; }
+        .c-code { font-weight: 800; color: var(--purple); font-size: 1.1rem; background: #f3e8ff; padding: 4px 10px; border-radius: 8px; }
+        .c-time { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; }
+        
+        .c-body { display: flex; gap: 14px; align-items: flex-start; }
+        .c-img {
+            width: 90px; height: 90px; border-radius: 10px; object-fit: cover;
+            border: 2px solid #e2e8f0; cursor: pointer; transition: 0.2s; background: #f8fafc;
+            display: flex; justify-content: center; align-items: center; color: #94a3b8;
+        }
+        .c-img:hover { transform: scale(1.05); border-color: var(--purple); }
+        .c-info { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        .c-name { font-weight: 700; font-size: 0.95rem; color: var(--text-main); }
+        .c-prize { font-size: 0.8rem; font-weight: 600; color: var(--pink); background: #fdf4ff; padding: 6px 10px; border-radius: 8px; display: flex; align-items: center; gap: 6px; width: fit-content; }
+
         /* DESKTOP LAYOUT */
         @media (min-width: 900px) {
             .sidebar { display: flex; }
@@ -184,7 +209,12 @@
         @media (max-width: 899px) {
             .dashboard-grid { grid-template-columns: 1fr; }
             .user-info-header span { display: none; }
+            /* Menu mobile đơn giản */
+            .mobile-nav { display: flex; overflow-x: auto; gap: 10px; margin-bottom: 15px; padding-bottom: 5px; }
+            .mobile-nav button { padding: 10px 15px; border-radius: 99px; border: 1px solid #e2e8f0; background: white; font-weight: 600; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
+            .mobile-nav button.active { background: var(--purple); color: white; border-color: var(--purple); }
         }
+        @media (min-width: 900px) { .mobile-nav { display: none; } }
     </style>
 </head>
 <body>
@@ -199,9 +229,14 @@
                 <span class="logo-text">H274 Admin</span>
             </div>
             <ul class="menu">
-                <li class="menu-item active">
+                <li class="menu-item active" id="menu-dashboard" onclick="switchView('dashboard')">
                     <i class="ph ph-squares-four"></i> 
                     <span class="menu-text">Tổng quan</span>
+                </li>
+                <!-- MENU KHÁCH HÀNG MỚI -->
+                <li class="menu-item" id="menu-customers" onclick="switchView('customers')">
+                    <i class="ph ph-users"></i> 
+                    <span class="menu-text">Khách hàng</span>
                 </li>
                 <li class="menu-item" onclick="logout()">
                     <i class="ph ph-sign-out"></i> 
@@ -223,12 +258,18 @@
                 </div>
             </header>
 
-            <!-- BENTO GRID -->
-            <div class="dashboard-grid">
-                
+            <!-- MENU MOBILE (Chỉ hiện trên đt) -->
+            <div class="mobile-nav">
+                <button id="mob-menu-dashboard" class="active" onclick="switchView('dashboard')">Tổng quan</button>
+                <button id="mob-menu-customers" onclick="switchView('customers')">Khách hàng</button>
+            </div>
+
+            <!-- ==============================================
+                 VIEW 1: DASHBOARD TỔNG QUAN
+            =============================================== -->
+            <div id="view-dashboard" class="dashboard-grid">
                 <!-- CỘT TRÁI -->
                 <div class="left-col">
-                    <!-- Khối Biểu đồ -->
                     <div class="card chart-box">
                         <div class="card-header">
                             <div class="card-title">
@@ -243,7 +284,6 @@
                         <div class="chart-container"><canvas id="cryptoChart"></canvas></div>
                     </div>
 
-                    <!-- Ô NHỎ MỚI: MỤC TIÊU TRƯỚC MẮT -->
                     <div class="next-goal-box">
                         <div class="ng-left">
                             <h3>Mục tiêu trước mắt</h3>
@@ -287,9 +327,7 @@
                             <p>Toàn bộ mốc từ hiện tại đến 5.0★</p>
                         </div>
                     </div>
-                    <div class="forecast-grid" id="forecastBox">
-                        <!-- Render JS -->
-                    </div>
+                    <div class="forecast-grid" id="forecastBox"></div>
                 </div>
 
                 <!-- KHỐI ĐÁNH GIÁ MỚI NHẤT -->
@@ -302,8 +340,30 @@
                     </div>
                     <div class="review-list" id="reviewContainer"></div>
                 </div>
-
             </div>
+
+            <!-- ==============================================
+                 VIEW 2: QUẢN LÝ KHÁCH HÀNG
+            =============================================== -->
+            <div id="view-customers" style="display: none; width: 100%; flex-direction: column; gap: 20px;">
+                <div class="card" style="padding: 20px;">
+                    <div class="card-header" style="margin-bottom: 10px;">
+                        <div class="card-title">
+                            <h2><i class="ph ph-users"></i> Danh sách khách hàng</h2>
+                            <p>Dữ liệu lưu trữ trên Github</p>
+                        </div>
+                        <button onclick="loadCustomers()" style="background: var(--purple); color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px;">
+                            <i class="ph ph-arrows-clockwise"></i> Tải lại
+                        </button>
+                    </div>
+                    
+                    <div class="customer-grid" id="customerList">
+                        <!-- Dữ liệu khách sẽ được render ở đây -->
+                        <p style="text-align: center; color: var(--text-muted); grid-column: 1/-1;">Đang tải dữ liệu...</p>
+                    </div>
+                </div>
+            </div>
+
         </main>
     </div>
 
@@ -323,7 +383,33 @@
         document.getElementById('headerUsername').innerText = capUser;
         document.getElementById('headerAvatar').innerText = capUser.charAt(0);
 
-        // 2. HIỆU ỨNG LÁ RƠI
+        // 2. CHUYỂN ĐỔI GIAO DIỆN (TABS)
+        function switchView(viewName) {
+            // Ẩn tất cả view
+            document.getElementById('view-dashboard').style.display = 'none';
+            document.getElementById('view-customers').style.display = 'none';
+            
+            // Xóa active ở menu
+            document.getElementById('menu-dashboard').classList.remove('active');
+            document.getElementById('menu-customers').classList.remove('active');
+            document.getElementById('mob-menu-dashboard').classList.remove('active');
+            document.getElementById('mob-menu-customers').classList.remove('active');
+
+            // Hiển thị view được chọn
+            if (viewName === 'dashboard') {
+                document.getElementById('view-dashboard').style.display = 'grid'; // Là grid
+                document.getElementById('menu-dashboard').classList.add('active');
+                document.getElementById('mob-menu-dashboard').classList.add('active');
+            } else if (viewName === 'customers') {
+                document.getElementById('view-customers').style.display = 'flex'; // Là flex
+                document.getElementById('menu-customers').classList.add('active');
+                document.getElementById('mob-menu-customers').classList.add('active');
+                // Gọi API tải danh sách khách khi mở tab
+                loadCustomers();
+            }
+        }
+
+        // 3. HIỆU ỨNG LÁ RƠI
         const canvas = document.getElementById('leafCanvas');
         const ctxLeaf = canvas.getContext('2d');
         let width = canvas.width = window.innerWidth;
@@ -358,7 +444,7 @@
         function animate() { ctxLeaf.clearRect(0, 0, width, height); leaves.forEach(l => { l.update(); l.draw(); }); requestAnimationFrame(animate); }
         animate();
 
-        // 3. BIỂU ĐỒ
+        // 4. BIỂU ĐỒ
         const ctx = document.getElementById('cryptoChart').getContext('2d');
         let gradientLine = ctx.createLinearGradient(0, 0, 0, 300);
         gradientLine.addColorStop(0, 'rgba(139, 92, 246, 0.3)'); gradientLine.addColorStop(1, 'rgba(139, 92, 246, 0)');
@@ -368,7 +454,7 @@
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { color: '#f1f5f9', borderDash: [5,5] }, min: 0, max: 5.5 } } }
         });
 
-        // 4. CẬP NHẬT DỮ LIỆU
+        // 5. CẬP NHẬT DỮ LIỆU DASHBOARD
         function updateUI(stars, reviews, reviewsList) {
             document.getElementById('gmStars').innerText = stars.toFixed(1);
             document.getElementById('gmCurrent').innerText = reviews;
@@ -406,14 +492,12 @@
             
             let curr = Math.round(stars * 10) / 10;
 
-            // CẬP NHẬT Ô NHỎ "MỤC TIÊU TRƯỚC MẮT" (Tăng 0.1)
             let nextTarget = Math.min(Math.round((curr + 0.1) * 10) / 10, 5.0);
             let nextNeeded = calc(nextTarget);
             
             document.getElementById('nextGoalStar').innerText = nextTarget.toFixed(1);
             document.getElementById('nextGoalValue').innerText = "+" + nextNeeded;
 
-            // Render Lộ trình (Dạng Lưới - FULL tới 5*)
             const fBox = document.getElementById('forecastBox');
             fBox.innerHTML = '';
             
@@ -444,7 +528,7 @@
             fBox.innerHTML = html;
         }
 
-        // 5. LOAD DATA & HEARTBEAT
+        // 6. LOAD DATA DASHBOARD & HEARTBEAT
         async function loadData() {
             try {
                 fetch('/api/heartbeat', { method: 'POST', body: JSON.stringify({ username: currentUser }) });
@@ -481,6 +565,55 @@
                 }
 
             } catch (e) { console.log("Lỗi:", e); }
+        }
+
+        // 7. HÀM TẢI DANH SÁCH KHÁCH HÀNG
+        async function loadCustomers() {
+            const container = document.getElementById('customerList');
+            container.innerHTML = '<p style="text-align: center; color: var(--text-muted); grid-column: 1/-1;">Đang tải dữ liệu từ Github...</p>';
+            
+            try {
+                // Gọi API lấy data từ Github
+                const res = await fetch('/api/orders');
+                if (!res.ok) throw new Error("Lỗi gọi API");
+                const orders = await res.json();
+
+                if (!orders || orders.length === 0) {
+                    container.innerHTML = '<p style="text-align: center; color: var(--text-muted); grid-column: 1/-1;">Chưa có khách hàng nào gửi đánh giá.</p>';
+                    return;
+                }
+
+                let html = '';
+                orders.forEach(o => {
+                    // Định dạng ngày giờ
+                    const date = new Date(o.timestamp).toLocaleString('vi-VN', {hour: '2-digit', minute:'2-digit', day: '2-digit', month: '2-digit'});
+                    
+                    // Xử lý ảnh
+                    const imgHtml = o.imageUrl 
+                        ? `<a href="${o.imageUrl}" target="_blank"><img src="${o.imageUrl}" class="c-img" alt="Ảnh"></a>` 
+                        : `<div class="c-img"><i class="ph ph-image-broken" style="font-size: 24px;"></i></div>`;
+                    
+                    html += `
+                        <div class="customer-card">
+                            <div class="c-header">
+                                <span class="c-code">${o.orderCode}</span>
+                                <span class="c-time">${date}</span>
+                            </div>
+                            <div class="c-body">
+                                ${imgHtml}
+                                <div class="c-info">
+                                    <div class="c-name"><i class="ph ph-user" style="color:var(--text-muted)"></i> ${o.nameOrPhone}</div>
+                                    <div class="c-prize"><i class="ph-fill ph-gift"></i> ${o.prize}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+
+            } catch (e) {
+                container.innerHTML = `<p style="text-align: center; color: red; grid-column: 1/-1;">Lỗi tải dữ liệu: ${e.message}</p>`;
+            }
         }
 
         function logout() {
