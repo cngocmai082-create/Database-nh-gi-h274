@@ -566,10 +566,8 @@ const CONFIG = {
   mapsUrl:     'https://www.google.com/maps/search/?api=1&query=Hồng+Trà+Ngô+Gia+H274', 
   zaloShop:    'https://zalo.me/0000000000',
   
-  // CẤU HÌNH ZALO BOT & WORKER
-  botToken:    '1327408176438242114:PzhoRWZddrsiKKwiKIPopgByaHAQfDTGVrnyXvfQblVzAYixIimSNniokhfiEGao',
-  adminChatId: 'ĐIỀN_ID_NHÓM_ZALO_VÀO_ĐÂY', // Bạn nhớ lấy ID nhóm Zalo điền vào đây
-  workerUrl:   'https://hongtrangolah274vip.cngocmai082.workers.dev', // Link Worker của bạn
+  // ĐỊA CHỈ WORKER CỦA BẠN (Dùng để lưu Github)
+  workerUrl:   'https://hongtrangolah274vip.cngocmai082.workers.dev', 
   
   audioUrl:    ''
 };
@@ -793,7 +791,7 @@ document.getElementById('btnSubmit').addEventListener('click', async () => {
   btn.disabled = true;
   btn.innerHTML = '<span>Đang tải ảnh &amp; xử lý...</span><span>⏳</span>';
 
-  // TẠO MÃ ĐƠN TỰ ĐỘNG (Lưu vào localStorage để tăng dần)
+  // TẠO MÃ ĐƠN TỰ ĐỘNG
   let seq = parseInt(localStorage.getItem('htng_order_seq') || '0') + 1;
   localStorage.setItem('htng_order_seq', seq);
   state.orderCode = 'WA' + seq.toString().padStart(5, '0');
@@ -806,72 +804,30 @@ document.getElementById('btnSubmit').addEventListener('click', async () => {
 });
 
 async function sendData() {
-  let imageUrl = "";
-
-  // 1. Upload ảnh lên server miễn phí (tmpfiles) để lấy link public cho Zalo Bot
-  if (state.shotFile) {
-    const formData = new FormData();
-    formData.append("file", state.shotFile);
-    try {
-      const res = await fetch("https://tmpfiles.org/api/v1/upload", { method: "POST", body: formData });
-      const data = await res.json();
-      if (data.status === "success") {
-        // Chuyển link xem thành link tải trực tiếp
-        imageUrl = data.data.url.replace("tmpfiles.org/", "tmpfiles.org/dl/");
-      }
-    } catch (e) { console.log("Lỗi up ảnh:", e); }
-  }
-
-  // 2. Gửi thông tin về Cloudflare Worker để lưu vào file JSON trên Github
+  // Gửi thẳng File ảnh và thông tin về Cloudflare Worker thông qua FormData
   try {
-    await fetch(`${CONFIG.workerUrl}/api/save`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        orderCode: state.orderCode,
-        nameOrPhone: state.nameOrPhone,
-        prize: state.prize ? state.prize.name : '',
-        imageUrl: imageUrl,
-        timestamp: new Date().toISOString()
-      })
-    });
-  } catch (e) { console.log('Lỗi lưu Worker:', e); }
-
-  // 3. Gửi tin nhắn & ảnh về Nhóm Zalo qua Bot
-  if (CONFIG.botToken && CONFIG.adminChatId !== 'ĐIỀN_ID_NHÓM_ZALO_VÀO_ĐÂY') {
-    const textMsg = 
-      `🔔 KHÁCH HÀNG MỚI ĐÁNH GIÁ\n` +
-      `📦 Mã đơn: ${state.orderCode}\n` +
-      `👤 Tên/SĐT: ${state.nameOrPhone}\n` +
-      `🎁 Phần quà: ${state.prize.name}\n` +
-      `🕒 Thời gian: ${new Date().toLocaleString('vi-VN')}\n` +
-      `📸 Hình ảnh: Đính kèm bên dưới 👇`;
-
-    // Gửi Text
-    await fetch(`https://bot-api.zaloplatforms.com/bot${CONFIG.botToken}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: CONFIG.adminChatId, text: textMsg })
-    }).catch(e => console.log('Lỗi gửi Zalo Text:', e));
-
-    // Gửi Ảnh (nếu có link)
-    if (imageUrl) {
-      await fetch(`https://bot-api.zaloplatforms.com/bot${CONFIG.botToken}/sendPhoto`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-            chat_id: CONFIG.adminChatId, 
-            photo: imageUrl, 
-            caption: `📸 Ảnh đánh giá mã đơn: ${state.orderCode}` 
-        })
-      }).catch(e => console.log('Lỗi gửi Zalo Ảnh:', e));
+    const formData = new FormData();
+    formData.append("orderCode", state.orderCode);
+    formData.append("nameOrPhone", state.nameOrPhone);
+    formData.append("prize", state.prize ? state.prize.name : '');
+    if (state.shotFile) {
+        formData.append("image", state.shotFile);
     }
+
+    const res = await fetch(`${CONFIG.workerUrl}/api/save`, {
+      method: 'POST',
+      body: formData // Gửi FormData thay vì JSON
+    });
+    
+    if(!res.ok) throw new Error("Lỗi từ Worker");
+  } catch (e) { 
+    console.log('Lỗi lưu Worker:', e); 
   }
 
-  // 4. Lưu LocalStorage dự phòng cho tính năng Tra cứu
+  // Lưu LocalStorage dự phòng cho tính năng Tra cứu của khách
   try {
     const list = JSON.parse(localStorage.getItem('htng_submissions') || '[]');
-    list.push({ orderCode: state.orderCode, nameOrPhone: state.nameOrPhone, prize: state.prize.name, imageUrl: imageUrl });
+    list.push({ orderCode: state.orderCode, nameOrPhone: state.nameOrPhone, prize: state.prize.name });
     localStorage.setItem('htng_submissions', JSON.stringify(list.slice(-50)));
   } catch (e) {}
 }
@@ -948,7 +904,6 @@ document.getElementById('btnCheckOrder').addEventListener('click', () => {
 
     try {
         const list = JSON.parse(localStorage.getItem('htng_submissions') || '[]');
-        // Tìm theo mã đơn hoặc SĐT
         const found = list.find(item => 
             (item.orderCode && item.orderCode === input) || 
             (item.nameOrPhone && item.nameOrPhone === input)
