@@ -65,6 +65,19 @@ async function crawlPlace(apiKey) {
 // ============================================================================
 // CÁC HÀM HỖ TRỢ LƯU ẢNH VÀ DATA LÊN GITHUB
 // ============================================================================
+
+// Hàm chuyển file ảnh sang Base64 an toàn cho file lớn (tránh lỗi Stack Overflow)
+function arrayBufferToBase64(buffer) {
+  let binary = '';
+  const bytes = new Uint8Array(buffer);
+  const len = bytes.byteLength;
+  const chunkSize = 0x8000; // 32KB chunks
+  for (let i = 0; i < len; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
 async function uploadToGithub(env, fileName, base64Content) {
   const url = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/images/${fileName}`;
   const res = await fetch(url, {
@@ -218,7 +231,8 @@ export default {
         // Nếu có ảnh thì đẩy lên Github trước
         if (imageFile && imageFile.size > 0) {
           const buffer = await imageFile.arrayBuffer();
-          const base64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
+          // Sử dụng hàm an toàn thay vì dùng dấu ... trực tiếp
+          const base64 = arrayBufferToBase64(buffer);
           const fileName = `${orderCode}_${Date.now()}.jpg`;
           imageUrl = await uploadToGithub(env, fileName, base64);
         }
