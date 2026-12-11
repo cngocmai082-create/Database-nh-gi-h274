@@ -271,7 +271,22 @@ export default {
       }
     }
 
-    // 8. ĐIỀU HƯỚNG
+    // ==========================================================
+    // 8. API LẤY THÔNG TIN TÀI KHOẢN SERPAPI (Số lượt còn lại)
+    // ==========================================================
+    if (url.pathname === "/api/serpapi-account" && request.method === "GET") {
+      if (!isLoggedIn) return new Response("Chưa đăng nhập", { status: 403 });
+      const apiKey = env.SERPAPI_KEY || API_KEY_DEFAULT;
+      try {
+        const res = await fetch(`https://serpapi.com/account?api_key=${apiKey}`);
+        const data = await res.json();
+        return new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json" } });
+      } catch (error) {
+        return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+      }
+    }
+
+    // 9. ĐIỀU HƯỚNG
     if (url.pathname === "/admin.html" || url.pathname === "/login.html") return new Response("404", { status: 404 });
     if (url.pathname === "/admin" || url.pathname === "/admin/") {
       if (!isLoggedIn) return env.ASSETS.fetch(new Request(new URL("/login.html", request.url), request));
