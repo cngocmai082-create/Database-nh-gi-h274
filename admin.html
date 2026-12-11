@@ -74,9 +74,9 @@
         /* MAIN CONTENT */
         .main-content { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 20px; max-width: 1400px; margin: 0 auto; width: 100%; overflow-y: auto; height: 100vh;}
 
-        .topbar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; flex-wrap: wrap; gap: 10px;}
         .page-title h1 { font-size: 1.3rem; font-weight: 700; display: flex; align-items: center; gap: 8px;}
-        .page-title p { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;}
+        .page-title p { font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;}
         
         .time-badge {
             display: inline-flex; align-items: center; gap: 6px;
@@ -85,6 +85,19 @@
         }
         .time-badge i { color: var(--purple); }
         .time-badge span { color: var(--pink); font-variant-numeric: tabular-nums; }
+
+        /* NÚT LÀM MỚI NGAY */
+        .btn-refresh {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: var(--gradient-main); color: white; border: none;
+            padding: 6px 14px; border-radius: 8px; font-weight: 700; font-size: 0.85rem;
+            cursor: pointer; box-shadow: 0 4px 10px rgba(139, 92, 246, 0.3); transition: all 0.2s;
+        }
+        .btn-refresh:hover { transform: translateY(-1px); box-shadow: 0 6px 15px rgba(139, 92, 246, 0.4); }
+        .btn-refresh:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .btn-refresh i { font-size: 16px; }
+        .btn-refresh.spin i { animation: spin 1s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
         
         .user-info-header { display: flex; align-items: center; gap: 12px; background: white; padding: 6px 16px 6px 6px; border-radius: 99px; border: 1px solid #e2e8f0; }
         .user-avatar-sm { width: 32px; height: 32px; border-radius: 50%; background: var(--gradient-main); color: white; display: flex; justify-content: center; align-items: center; font-weight: 700; }
@@ -126,6 +139,7 @@
         .ir-pink { background: #fce7f3; color: var(--pink); }
         .ir-green { background: #dcfce7; color: var(--green); }
         .ir-blue { background: #e0e7ff; color: #4f46e5; }
+        .ir-orange { background: #ffedd5; color: #f97316; }
         
         .info-row-text { flex: 1; }
         .info-row-text h3 { font-size: 1.05rem; font-weight: 700; color: var(--text-main); margin-bottom: 6px; }
@@ -134,6 +148,7 @@
         .info-row-value { font-size: 2.2rem; font-weight: 800; color: var(--purple); }
         .info-row-value.green { color: var(--green); }
         .info-row-value.blue { color: #4f46e5; font-size: 2rem; }
+        .info-row-value.pink { color: var(--pink); }
 
         /* CỘT PHẢI: ADMIN ONLINE */
         .side-col { display: flex; flex-direction: column; gap: 20px; }
@@ -143,6 +158,20 @@
         .online-dot { position: absolute; bottom: 0; right: 0; width: 10px; height: 10px; background: var(--green); border: 2px solid white; border-radius: 50%; }
         .admin-name { font-weight: 700; font-size: 0.95rem; text-transform: capitalize;}
         .admin-time { font-size: 0.75rem; color: var(--text-muted); font-weight: 500;}
+
+        /* LỘ TRÌNH TĂNG SAO */
+        .forecast-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; max-height: 350px; overflow-y: auto; padding-right: 5px; }
+        .forecast-grid::-webkit-scrollbar { width: 4px; }
+        .forecast-grid::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .forecast-item {
+            background: white; padding: 16px; border-radius: 16px;
+            border: 1px solid #f1f5f9; display: flex; flex-direction: column; align-items: center; gap: 8px;
+            text-align: center; box-shadow: 0 4px 10px -5px rgba(0,0,0,0.03);
+        }
+        .fc-star { font-size: 0.9rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 4px;}
+        .fc-star i { color: #f59e0b; }
+        .fc-val { font-size: 1.2rem; font-weight: 800; color: var(--purple); }
+        .fc-desc { font-size: 0.75rem; color: var(--text-muted); font-weight: 500;}
 
         /* KHỐI ĐÁNH GIÁ MỚI NHẤT */
         .review-box { grid-column: 1 / -1; }
@@ -206,6 +235,10 @@
                         <span class="time-badge">
                             <i class="ph ph-clock"></i> Làm mới sau: <span id="countdownTimer">--:--</span>
                         </span>
+                        <!-- NÚT LÀM MỚI NGAY -->
+                        <button id="btnForceRefresh" class="btn-refresh" onclick="forceRefresh()">
+                            <i class="ph ph-arrows-clockwise"></i> Làm mới ngay
+                        </button>
                     </p>
                 </div>
                 <div class="user-info-header">
@@ -234,7 +267,7 @@
                         <p style="font-size: 0.9rem; font-weight: 600; color: var(--text-muted); margin-top: 10px;">Dựa trên <span id="gmCurrent" style="color: var(--purple); font-weight: 800;">0</span> lượt đánh giá</p>
                     </div>
 
-                    <!-- Khối hiển thị mục tiêu và đánh giá trong ngày -->
+                    <!-- Khối hiển thị thông số phụ -->
                     <div class="info-rows">
                         <!-- Mục tiêu tăng 0.1 sao -->
                         <div class="info-row">
@@ -245,14 +278,34 @@
                             </div>
                         </div>
 
-                        <!-- Sao hôm nay đã đánh giá -->
+                        <!-- TỔNG ĐÁNH GIÁ -->
                         <div class="info-row">
-                            <div class="info-row-icon ir-green"><i class="ph ph-calendar-check"></i></div>
+                            <div class="info-row-icon ir-pink"><i class="ph ph-chat-circle-text"></i></div>
                             <div class="info-row-text">
-                                <h3>Hôm nay đã nhận được</h3>
-                                <p>Số lượt đánh giá mới trong ngày</p>
+                                <h3>Tổng đánh giá (Google Maps)</h3>
+                                <p>Tổng số lượt đánh giá trên Maps</p>
                             </div>
-                            <div class="info-row-value green" id="todayReviewsValue">0</div>
+                            <div class="info-row-value pink" id="totalReviewsValue">0</div>
+                        </div>
+
+                        <!-- TỔNG CMT ĐÃ TẢI -->
+                        <div class="info-row">
+                            <div class="info-row-icon ir-purple"><i class="ph ph-chat-teardrop-text"></i></div>
+                            <div class="info-row-text">
+                                <h3>Tổng cmt (Đã tải)</h3>
+                                <p>Số lượng bình luận đã tải về</p>
+                            </div>
+                            <div class="info-row-value" id="totalCommentsValue">0</div>
+                        </div>
+
+                        <!-- Hôm nay đánh giá Google Maps -->
+                        <div class="info-row">
+                            <div class="info-row-icon ir-green"><i class="ph ph-google-logo"></i></div>
+                            <div class="info-row-text">
+                                <h3>Hôm nay (Google Maps)</h3>
+                                <p>Số đánh giá mới trên Maps hôm nay</p>
+                            </div>
+                            <div class="info-row-value green" id="todayGmReviews">0</div>
                         </div>
 
                         <!-- LƯỢT API CÒN LẠI -->
@@ -278,6 +331,19 @@
                         <div class="admin-online-list" id="adminOnlineList">
                             <!-- Render JS -->
                         </div>
+                    </div>
+                </div>
+
+                <!-- KHỐI LỘ TRÌNH TĂNG SAO -->
+                <div class="card" style="grid-column: 1 / -1;">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <h2><i class="ph ph-target"></i> Lộ trình tăng sao</h2>
+                            <p>Toàn bộ mốc từ hiện tại đến 5.0★</p>
+                        </div>
+                    </div>
+                    <div class="forecast-grid" id="forecastBox">
+                        <!-- Render JS -->
                     </div>
                 </div>
 
@@ -312,15 +378,14 @@
         document.getElementById('headerUsername').innerText = capUser;
         document.getElementById('headerAvatar').innerText = capUser.charAt(0);
 
-        // 2. BIẾN ĐẾM NGƯỢC
+        // 2. BIẾN ĐẾM NGƯỢC (15 PHÚT)
         let countdownInterval;
 
         function startCountdown(updatedAtStr) {
             if (countdownInterval) clearInterval(countdownInterval);
             
-            // Lấy thời gian cập nhật cuối + 1 tiếng
             const updatedAt = new Date(updatedAtStr).getTime();
-            const nextUpdate = updatedAt + 60 * 60 * 1000; 
+            const nextUpdate = updatedAt + 15 * 60 * 1000; 
             
             function updateTimer() {
                 const now = new Date().getTime();
@@ -405,17 +470,53 @@
             document.getElementById('nextGoalStar').innerText = nextTarget.toFixed(1);
             document.getElementById('nextGoalValue').innerText = nextNeeded;
 
-            // Đếm số đánh giá hôm nay
-            let todayCount = 0;
+            // Cập nhật Tổng đánh giá và Tổng cmt
+            document.getElementById('totalReviewsValue').innerText = reviews.toLocaleString('vi-VN');
+            document.getElementById('totalCommentsValue').innerText = reviewsList ? reviewsList.length.toLocaleString('vi-VN') : 0;
+
+            // Đếm số đánh giá mới trên Google Maps HÔM NAY
+            let todayGmCount = 0;
             if (reviewsList && reviewsList.length > 0) {
                 reviewsList.forEach(r => {
                     const timeStr = (r.time || "").toLowerCase();
                     if (timeStr.includes("giờ") || timeStr.includes("phút") || timeStr.includes("hôm nay") || timeStr.includes("vừa xong")) {
-                        todayCount++;
+                        todayGmCount++;
                     }
                 });
             }
-            document.getElementById('todayReviewsValue').innerText = todayCount;
+            document.getElementById('todayGmReviews').innerText = todayGmCount;
+
+            // Render Lộ trình tăng sao
+            const fBox = document.getElementById('forecastBox');
+            fBox.innerHTML = '';
+            
+            if (curr >= 5.0) { 
+                fBox.innerHTML = '<p style="color:var(--purple); font-weight:700;">Đã đạt 5.0★</p>'; 
+            } else {
+                let html = '';
+                let steps = Math.round((5.0 - curr) * 10);
+                if (steps < 1) steps = 1;
+
+                for (let step = 1; step <= steps; step++) {
+                    let target = Math.round((curr + step * 0.1) * 10) / 10;
+                    if (target > 5.0) target = 5.0;
+                    let needed = calc(target);
+                    
+                    let color = target >= 4.9 ? 'var(--pink)' : (target >= 4.6 ? 'var(--purple)' : 'var(--cyan)');
+
+                    if (needed > 0) {
+                        html += `
+                            <div class="forecast-item">
+                                <div class="fc-star"><i class="ph-fill ph-star"></i> ${target.toFixed(1)}★</div>
+                                <div class="fc-val" style="color: ${color}">+${needed}</div>
+                                <div class="fc-desc">đánh giá 5★</div>
+                            </div>
+                        `;
+                    }
+                    if (target === 5.0) break;
+                }
+                fBox.innerHTML = html;
+            }
 
             // Render Đánh giá mới nhất
             const container = document.getElementById('reviewContainer');
@@ -453,7 +554,7 @@
             }
         }
 
-        // 6. LOAD DATA & HEARTBEAT
+        // 6. LOAD DATA DASHBOARD & HEARTBEAT
         async function loadData() {
             try {
                 fetch('/api/heartbeat', { method: 'POST', body: JSON.stringify({ username: currentUser }) });
@@ -497,6 +598,37 @@
             } catch (e) { console.log("Lỗi:", e); }
         }
 
+        // 7. HÀM LÀM MỚI NGAY LẬP TỨC (Bỏ qua chờ đợi)
+        async function forceRefresh() {
+            const btn = document.getElementById('btnForceRefresh');
+            btn.disabled = true;
+            btn.classList.add('spin');
+            btn.innerHTML = '<i class="ph ph-arrows-clockwise"></i> Đang tải...';
+
+            try {
+                // Gọi API cào dữ liệu mới trực tiếp từ Google Maps
+                const res = await fetch('/api/google-maps-data');
+                const data = await res.json();
+                
+                if (data.error) throw new Error(data.error);
+
+                // Cập nhật giao diện trực tiếp từ dữ liệu vừa cào
+                document.getElementById('updateTime').innerText = new Date().toLocaleTimeString('vi-VN');
+                updateUI(parseFloat(data.rating), parseInt(data.totalReviews), data.reviewsList, data.updatedAt);
+                
+                // Cập nhật lại số lượt API
+                await loadApiUsage();
+
+            } catch (e) {
+                console.error("Lỗi làm mới:", e);
+                alert("Có lỗi xảy ra khi làm mới dữ liệu từ Google Maps!\n" + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('spin');
+                btn.innerHTML = '<i class="ph ph-arrows-clockwise"></i> Làm mới ngay';
+            }
+        }
+
         function logout() {
             if(confirm("Đăng xuất?")) {
                 document.cookie = "admin_token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;";
@@ -505,13 +637,15 @@
             }
         }
 
-        // 7. CHẠY LẦN ĐẦU VÀ TỰ ĐỘNG CẬP NHẬT
+        // 8. CHẠY LẦN ĐẦU VÀ TỰ ĐỘNG CẬP NHẬT
         window.onload = () => {
             loadData();
-            loadApiUsage(); // Lấy API lần đầu
+            loadApiUsage();
             
-            setInterval(loadData, 5000); // Cập nhật data 5s/lần
-            setInterval(loadApiUsage, 60000); // Cập nhật API mỗi 1 phút/lần để đỡ tốn tài nguyên
+            // Cập nhật data liên tục (5s/lần)
+            setInterval(loadData, 5000); 
+            // Cập nhật API (1 phút/lần)
+            setInterval(loadApiUsage, 60000); 
         };
     </script>
 </body>
