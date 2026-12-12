@@ -4,7 +4,12 @@
 
 const PLACE = { placeId: "ChIJdXdXRQDVCjERmq2AgSE-7Ww", dataId: "0x310ad50045577775:0x6ced3e218180ad9a", name: "Hồng Trà Ngô Gia H274" };
 const MAX_PAGES = 14;
-const API_KEY_DEFAULT = "27781832fd9609625a1e9db6a8b7a0f5a2449172d7c59ee11983ab9a482cfe97";
+
+// DANH SÁCH API KEY DỰ PHÒNG (Sẽ chạy lần lượt từ trên xuống dưới)
+const API_KEYS = [
+  "27781832fd9609625a1e9db6a8b7a0f5a2449172d7c59ee11983ab9a482cfe97", // Key 1 (Cũ)
+  "4a0619e27e98b2cee52b5d2acc8eb4a8626bd0b1e8dc61398b8cc86e6c009593"  // Key 2 (Mới)
+];
 
 async function serpFetch(params, apiKey, timeoutMs = 20000) {
   const u = new URL("https://serpapi.com/search.json");
@@ -33,45 +38,64 @@ function mapReview(r, i) {
   };
 }
 
-async function crawlPlace(apiKey) {
-  const info = await serpFetch({ engine: "google_maps", place_id: PLACE.placeId, hl: "vi", gl: "vn" }, apiKey);
-  const place = info.place_results;
-  if (!place) throw new Error("Không tìm thấy quán");
+// Hàm cào dữ liệu có tích hợp tự động đổi API Key nếu bị lỗi/hết lượt
+async function crawlPlace(env) {
+  // Gộp key từ biến môi trường (nếu có) và danh sách key mặc định
+  const keysToTry = env.SERPAPI_KEY ? [env.SERPAPI_KEY, ...API_KEYS] : API_KEYS;
+  
+  let lastError = null;
 
-  const dataId = place.data_id || PLACE.dataId;
-  const reviews = [];
-  const seen = new Set();
-  let token = "", page = 0;
+  for (const apiKey of keysToTry) {
+    try {
+      // Thử cào với Key hiện tại
+      const info = await serpFetch({ engine: "google_maps", place_id: PLACE.placeId, hl: "vi", gl: "vn" }, apiKey);
+      const place = info.place_results;
+      if (!place) throw new Error("Không tìm thấy quán");
 
-  while (page < MAX_PAGES) {
-    const params = { engine: "google_maps_reviews", data_id: dataId, hl: "vi", sort_by: "newestFirst" };
-    if (token) params.next_page_token = token;
-    const data = await serpFetch(params, apiKey);
-    const batch = data.reviews || [];
-    for (const r of batch) {
-      const key = r.review_id || `${r.user?.name}|${r.iso_date}|${r.rating}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      reviews.push(mapReview(r, reviews.length));
+      const dataId = place.data_id || PLACE.dataId;
+      const reviews = [];
+      const seen = new Set();
+      let token = "", page = 0;
+
+      while (page < MAX_PAGES) {
+        const params = { engine: "google_maps_reviews", data_id: dataId, hl: "vi", sort_by: "newestFirst" };
+        if (token) params.next_page_token = token;
+        const data = await serpFetch(params, apiKey);
+        const batch = data.reviews || [];
+        for (const r of batch) {
+          const key = r.review_id || `${r.user?.name}|${r.iso_date}|${r.rating}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          reviews.push(mapReview(r, reviews.length));
+        }
+        token = data?.serpapi_pagination?.next_page_token || "";
+        page++;
+        if (!token || batch.length === 0) break;
+      }
+
+      // Nếu thành công, trả về kết quả luôn
+      return { success: true, rating: Number(place.rating) || 0, totalReviews: Number(place.reviews) || reviews.length, reviewsList: reviews, updatedAt: new Date().toISOString() };
+      
+    } catch (error) {
+      console.warn(`API Key kết thúc bằng ...${apiKey.slice(-6)} bị lỗi:`, error.message);
+      lastError = error;
+      // Vòng lặp sẽ tự động chuyển sang Key tiếp theo
     }
-    token = data?.serpapi_pagination?.next_page_token || "";
-    page++;
-    if (!token || batch.length === 0) break;
   }
 
-  return { success: true, rating: Number(place.rating) || 0, totalReviews: Number(place.reviews) || reviews.length, reviewsList: reviews, updatedAt: new Date().toISOString() };
+  // Nếu chạy qua hết tất cả các key mà vẫn lỗi
+  throw new Error("Tất cả API Key đều đã hết lượt hoặc bị lỗi. Chi tiết: " + (lastError ? lastError.message : ""));
 }
 
 // ============================================================================
 // CÁC HÀM HỖ TRỢ LƯU ẢNH VÀ DATA LÊN GITHUB
 // ============================================================================
 
-// Hàm chuyển file ảnh sang Base64 an toàn cho file lớn (tránh lỗi Stack Overflow)
 function arrayBufferToBase64(buffer) {
   let binary = '';
   const bytes = new Uint8Array(buffer);
   const len = bytes.byteLength;
-  const chunkSize = 0x8000; // 32KB chunks
+  const chunkSize = 0x8000;
   for (let i = 0; i < len; i += chunkSize) {
     binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
   }
@@ -91,12 +115,11 @@ async function uploadToGithub(env, fileName, base64Content) {
   });
   if (!res.ok) throw new Error("Lỗi up ảnh Github");
   const data = await res.json();
-  return data.content.download_url; // Trả về link ảnh trực tiếp
+  return data.content.download_url;
 }
 
 async function saveDataToGithub(env, newOrder) {
   const url = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${env.GITHUB_FILE}`;
-  // 1. Lấy dữ liệu cũ
   const res = await fetch(url, { headers: { "Authorization": `Bearer ${env.GITHUB_TOKEN}`, "User-Agent": "Cloudflare-Worker" } });
   const fileData = await res.json();
   let orders = [];
@@ -107,10 +130,8 @@ async function saveDataToGithub(env, newOrder) {
       orders = [];
   }
   
-  // 2. Thêm đơn mới vào đầu mảng
   orders.unshift(newOrder);
 
-  // 3. Ghi đè lại file data.json
   const putRes = await fetch(url, {
     method: "PUT",
     headers: { "Authorization": `Bearer ${env.GITHUB_TOKEN}`, "User-Agent": "Cloudflare-Worker", "Content-Type": "application/json" },
@@ -126,8 +147,7 @@ async function saveDataToGithub(env, newOrder) {
 export default {
   async scheduled(event, env, ctx) {
     try {
-      const apiKey = env.SERPAPI_KEY || API_KEY_DEFAULT;
-      const result = await crawlPlace(apiKey);
+      const result = await crawlPlace(env);
       await env.DB.prepare("INSERT INTO data (id, content) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET content = excluded.content").bind(JSON.stringify(result)).run();
     } catch (e) { console.error(e); }
   },
@@ -170,7 +190,7 @@ export default {
       } catch (e) { return new Response(JSON.stringify({ error: "Lỗi dữ liệu" }), { status: 400 }); }
     }
 
-    // 2. HEARTBEAT (Báo danh Online)
+    // 2. HEARTBEAT
     if (url.pathname === "/api/heartbeat" && request.method === "POST") {
       try {
         const body = await request.json();
@@ -188,7 +208,7 @@ export default {
       if (!isLoggedIn) return new Response("Chưa đăng nhập", { status: 403 });
       try {
         const now = Date.now();
-        const activeThreshold = now - 5 * 60 * 1000; // 5 phút
+        const activeThreshold = now - 5 * 60 * 1000;
         const { results } = await env.DB.prepare("SELECT username, last_seen FROM admin_status WHERE last_seen > ?").bind(activeThreshold).all();
         return new Response(JSON.stringify(results), { headers: { "Content-Type": "application/json" } });
       } catch (e) { return new Response("error", { status: 500 }); }
@@ -204,20 +224,19 @@ export default {
       } catch (e) { return new Response(JSON.stringify({ error: e.message }), { status: 500 }); }
     }
 
-    // 5. CÀO THỦ CÔNG
+    // 5. CÀO THỦ CÔNG (Tự động nhảy API nếu key cũ hết)
     if (url.pathname === "/api/google-maps-data" && request.method === "GET") {
       if (!isLoggedIn) return new Response("Chưa đăng nhập", { status: 403 });
-      const apiKey = env.SERPAPI_KEY || API_KEY_DEFAULT;
       try {
-        const result = await crawlPlace(apiKey);
+        const result = await crawlPlace(env);
         ctx.waitUntil(env.DB.prepare("INSERT INTO data (id, content) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET content = excluded.content").bind(JSON.stringify(result)).run());
         return new Response(JSON.stringify(result), { headers: { "Content-Type": "application/json" } });
-      } catch (error) { return new Response(JSON.stringify({ error: error.message }), { status: 500 }); }
+      } catch (error) { 
+        return new Response(JSON.stringify({ error: error.message }), { status: 500 }); 
+      }
     }
 
-    // ==========================================================
     // 6. API LƯU ĐƠN HÀNG VÀ ẢNH LÊN GITHUB
-    // ==========================================================
     if (url.pathname === "/api/save" && request.method === "POST") {
       try {
         const formData = await request.formData();
@@ -228,16 +247,13 @@ export default {
         const timestamp = new Date().toISOString();
 
         let imageUrl = "";
-        // Nếu có ảnh thì đẩy lên Github trước
         if (imageFile && imageFile.size > 0) {
           const buffer = await imageFile.arrayBuffer();
-          // Sử dụng hàm an toàn thay vì dùng dấu ... trực tiếp
           const base64 = arrayBufferToBase64(buffer);
           const fileName = `${orderCode}_${Date.now()}.jpg`;
           imageUrl = await uploadToGithub(env, fileName, base64);
         }
 
-        // Lưu dữ liệu đơn hàng vào data.json
         const newOrder = { orderCode, nameOrPhone, prize, imageUrl, timestamp };
         await saveDataToGithub(env, newOrder);
 
@@ -251,9 +267,7 @@ export default {
       }
     }
 
-    // ==========================================================
     // 7. API LẤY DANH SÁCH ĐƠN HÀNG TỪ GITHUB
-    // ==========================================================
     if (url.pathname === "/api/orders" && request.method === "GET") {
       if (!isLoggedIn) return new Response("Chưa đăng nhập", { status: 403 });
       try {
@@ -271,18 +285,30 @@ export default {
       }
     }
 
-    // ==========================================================
-    // 8. API LẤY THÔNG TIN TÀI KHOẢN SERPAPI (Số lượt còn lại)
-    // ==========================================================
+    // 8. API LẤY TỔNG LƯỢT API CÒN LẠI CỦA TẤT CẢ CÁC KEY
     if (url.pathname === "/api/serpapi-account" && request.method === "GET") {
       if (!isLoggedIn) return new Response("Chưa đăng nhập", { status: 403 });
-      const apiKey = env.SERPAPI_KEY || API_KEY_DEFAULT;
-      try {
-        const res = await fetch(`https://serpapi.com/account?api_key=${apiKey}`);
-        const data = await res.json();
-        return new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json" } });
-      } catch (error) {
-        return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+      
+      const keysToCheck = env.SERPAPI_KEY ? [env.SERPAPI_KEY, ...API_KEYS] : API_KEYS;
+      let totalSearchesLeft = 0;
+      let hasError = false;
+
+      for (const key of keysToCheck) {
+        try {
+          const res = await fetch(`https://serpapi.com/account?api_key=${key}`);
+          const data = await res.json();
+          if (data && data.total_searches_left !== undefined) {
+            totalSearchesLeft += data.total_searches_left;
+          }
+        } catch (e) {
+          hasError = true;
+        }
+      }
+
+      if (totalSearchesLeft > 0 || !hasError) {
+        return new Response(JSON.stringify({ total_searches_left: totalSearchesLeft }), { headers: { "Content-Type": "application/json" } });
+      } else {
+        return new Response(JSON.stringify({ error: "Lỗi lấy thông tin API" }), { status: 500 });
       }
     }
 
